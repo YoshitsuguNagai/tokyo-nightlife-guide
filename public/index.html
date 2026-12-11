@@ -246,6 +246,9 @@ input[type="date"].dt-ph.has-val::before{content:none}
 .tonight-navigation button[aria-disabled="true"]{opacity:.35;cursor:default}
 .tonight-navigation button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .tonight-navigation output{min-width:44px;color:var(--sub);font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
+.store-card-name{display:flex;align-items:center;gap:7px;min-width:0}
+.store-card-logo{width:36px;height:28px;object-fit:contain;object-position:center;border-radius:6px;background:#fff;border:1px solid #eee9df;padding:2px;flex:none}
+.store-rail .ovl-txt.cr .store-card-name h3,.list-grid .ovl-txt.cr .store-card-name h3{min-width:0;margin:0;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 </style>
 </head>
 <body>
@@ -674,7 +677,13 @@ function featTags(s){
   if (s.credit_card_ok) h += `<span class="tag">${ic('card',11)} ${t('card_ok')}</span>`;
   return h;
 }
+// Public official assets for venues with no custom logo set by their owner.
+const CARD_LOGO_FALLBACKS = {
+  11: './assets/venue-logos/muserva.png', // https://www.club-muserva.com/shop/info/
+  12: './assets/venue-logos/bijin.png' // https://www.fankura.com/shop/shop_key/20121
+};
 function storeCardRail(s){
+  const logo = s.logo || CARD_LOGO_FALLBACKS[s.id] || '';
   const budMax = (s.budget_max && Number(s.budget_max) > 0) ? ('〜¥'+Number(s.budget_max).toLocaleString()) : '〜';
   const tags = (s.foreigner_welcome?`<span class="ltag">${t('fw')}</span>`:'') + (s.credit_card_ok?`<span class="ltag">${t('card_ok')}</span>`:'') + (s.reservation_ok?`<span class="ltag">${t('reserve_ok')}</span>`:'');
   return `<div class="card ovl" onclick="go('store',${s.id})">
@@ -683,7 +692,7 @@ function storeCardRail(s){
     ${s.is_recommended?`<span class="badge ovl-top-badge">VIP</span>`:''}
     <div class="ovl-txt cr">
       <div class="cr-l">
-        <div style="display:flex;align-items:center;gap:8px">${s.logo?`<img src="${esc(s.logo)}" alt="" style="width:26px;height:26px;object-fit:contain;border-radius:6px;background:rgba(0,0,0,.5);border:1px solid var(--line);padding:2px;flex:none">`:''}<h3 style="min-width:0;margin:0">${esc(L(s,'name'))}</h3></div>
+        <div class="store-card-name">${logo?`<img class="store-card-logo" src="${esc(logo)}" alt="" onerror="this.remove()">`:''}<h3>${esc(L(s,'name'))}</h3></div>
         <div class="stars" style="margin-top:3px">${stars(s.rating_avg)} <span style="color:#e8e2d0">${s.rating_avg||'-'} (${s.review_count})</span></div>
         <div class="cr-store">${ic('pin',11)} ${s.area?esc(L(s.area,'name')):''}　${ic('clock',11)} ${esc(s.open_hours ? translateDetail(s.open_hours,'hours') : '')}</div>
         <div class="cr-store">${ic('banknote',11)} ¥${(s.budget_min||0).toLocaleString()}${budMax}</div>
