@@ -784,6 +784,56 @@ async function pageStores(qs){
   <div class="list-grid" style="margin-top:16px">${stores.map(storeCardRail).join('')||`<div class="empty">—</div>`}</div></section></div>`;
 }
 /* ---- Google Maps: 埋め込みは /maps?output=embed、外部リンクは google.com/maps/search/?api=1&query= ---- */
+// Use the stored address, not the store ID, so a changed address can never inherit an old translation.
+const addressKey = v => String(v ?? '').normalize('NFKC').replace(/[−‐‑–—]/g, '-').replace(/\s+/g, '');
+const STORE_ADDRESS_TR = new Map(Object.entries({
+  "東京都港区六本木３丁目８−１５ ビル 2F 日拓 3F": [
+    "2F & 3F, Roppongi Nittaku Building, 3-8-15 Roppongi, Minato-ku, Tokyo",
+    "东京都港区六本木3丁目8-15，六本木日拓大厦2层及3层"
+  ],
+  "東京都港区六本木7丁目15番13号廬山ビル3F": [
+    "3F, Rozan Building, 7-15-13 Roppongi, Minato-ku, Tokyo",
+    "东京都港区六本木7丁目15-13，庐山大厦3层"
+  ],
+  "東京都港区六本木5-1-6": [
+    "5-1-6 Roppongi, Minato-ku, Tokyo",
+    "东京都港区六本木5丁目1-6"
+  ],
+  "東京都港区六本木3-8-18 三経41ビル1F": [
+    "1F, Sankei 41 Building, 3-8-18 Roppongi, Minato-ku, Tokyo",
+    "东京都港区六本木3丁目8-18，三经41大厦1层"
+  ],
+  "東京都港区六本木3-8-15 瀬里奈ビレッジB2F": [
+    "B2F, Serina Village, 3-8-15 Roppongi, Minato-ku, Tokyo",
+    "东京都港区六本木3丁目8-15，濑里奈Village地下2层"
+  ],
+  "東京都港区六本木3-8-18 六本木三経41ビルB2F": [
+    "B2F, Roppongi Sankei 41 Building, 3-8-18 Roppongi, Minato-ku, Tokyo",
+    "东京都港区六本木3丁目8-18，六本木三经41大厦地下2层"
+  ],
+  "東京都港区六本木3-14-11 ケントスビル7F・8F・9F": [
+    "7F, 8F & 9F, Kentos Building, 3-14-11 Roppongi, Minato-ku, Tokyo",
+    "东京都港区六本木3丁目14-11，Kentos大厦7、8、9层"
+  ],
+  "東京都港区六本木3-14-11 ケントスビル2F・3F・4F": [
+    "2F, 3F & 4F, Kentos Building, 3-14-11 Roppongi, Minato-ku, Tokyo",
+    "东京都港区六本木3丁目14-11，Kentos大厦2、3、4层"
+  ],
+  "東京都港区六本木7丁目15番13号 廬山ビル1F/2F": [
+    "1F & 2F, Rozan Building, 7-15-13 Roppongi, Minato-ku, Tokyo",
+    "东京都港区六本木7丁目15-13，庐山大厦1层及2层"
+  ],
+  "東京都港区六本木3-8-18 六本木三経41ビル2F": [
+    "2F, Roppongi Sankei 41 Building, 3-8-18 Roppongi, Minato-ku, Tokyo",
+    "东京都港区六本木3丁目8-18，六本木三经41大厦2层"
+  ]
+}).map(([raw, text]) => [addressKey(raw), text]));
+function localizedAddress(raw){
+  if (!raw) return '—';
+  const tr = STORE_ADDRESS_TR.get(addressKey(raw));
+  return LANG === 'en' ? (tr?.[0] || raw) : LANG === 'zh' ? (tr?.[1] || raw) : raw;
+}
+
 function mapBlock(s){
   if (!s.address && !s.google_map_url) return '';
   const raw = String(s.google_map_url || '').trim();
@@ -823,9 +873,9 @@ async function pageStore(id){
     ${s.website?`<a class="btn sm ghost" href="${esc(s.website)}" target="_blank" rel="noopener">${ic('globe',13)} ${t('official')}</a>`:''}
   </div>
   <div class="tabs">
-    <button type="button" class="on" onclick="tab(this,'about')">${t('about')}</button><button type="button" onclick="tab(this,'girls')">${t('girls')} (${s.casts.length})</button>
-    <button type="button" onclick="tab(this,'reviews')">${t('reviews')} (${s.reviews.length})</button><button type="button" onclick="tab(this,'events')">${t('events')}</button>
-    <button type="button" onclick="tab(this,'coupons')">${t('coupons')}</button><button type="button" onclick="tab(this,'access')">${t('access')}</button>
+    <button type="button" class="on" data-store-tab="about" onclick="tab(this,'about')">${t('about')}</button><button type="button" data-store-tab="girls" onclick="tab(this,'girls')">${t('girls')} (${s.casts.length})</button>
+    <button type="button" data-store-tab="reviews" onclick="tab(this,'reviews')">${t('reviews')} (${s.reviews.length})</button><button type="button" data-store-tab="events" onclick="tab(this,'events')">${t('events')}</button>
+    <button type="button" data-store-tab="coupons" onclick="tab(this,'coupons')">${t('coupons')}</button><button type="button" data-store-tab="access" onclick="tab(this,'access')">${t('access')}</button>
   </div>
   <div class="panel" id="p-about">
     <p>${esc(L(s,'desc'))}</p>
@@ -842,7 +892,7 @@ async function pageStore(id){
     ${s.reviews.map(reviewCard).join('')||`<div class="empty">—</div>`}</div>
   <div class="panel" id="p-events" style="display:none"><div class="grid">${s.events.map(eventCard).join('')||`<div class="empty">—</div>`}</div></div>
   <div class="panel" id="p-coupons" style="display:none"><div class="grid">${s.coupons.map(couponCard).join('')||`<div class="empty">—</div>`}</div></div>
-  <div class="panel" id="p-access" style="display:none"><p style="margin-bottom:4px">${esc(s.address||'—')}</p>${mapBlock(s)}</div>
+  <div class="panel" id="p-access" style="display:none"><p style="margin-bottom:4px">${esc(localizedAddress(s.address))}</p>${mapBlock(s)}</div>
   </div>
   <div class="fixed-cta cta-store" data-cta="1">
     ${s.line_url?`<a class="btn ghost notranslate" href="${esc(s.line_url)}" target="_blank" rel="noopener" translate="no">LINE</a>`:''}
@@ -852,6 +902,7 @@ async function pageStore(id){
   </div>`;
 }
 function tab(btn, name){
+  if (PAGE.name === 'store') PAGE.storeTab = name;
   btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('on')); btn.classList.add('on');
   document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
   const el = document.getElementById('p-' + name); if (el) el.style.display = 'block';
@@ -1186,9 +1237,20 @@ async function render(){
   markLang();
   const app = document.getElementById('app');
   const p = PAGE;
+  const language = LANG;
   const pages = { home: pageHome, stores: pageStores, store: pageStore, casts: pageCasts, cast: pageCast,
     events: pageEvents, event: pageEvent, coupons: pageCoupons, reviews: pageReviews, blogs: pageBlogs, blog: pageBlog, mypage: pageMypage };
-  app.innerHTML = await (pages[p.name] || pageHome)(p.arg);
+  const html = await (pages[p.name] || pageHome)(p.arg);
+  if (PAGE !== p || LANG !== language) return;
+  app.innerHTML = html;
+  if (p.name === 'store' && p.storeTab) {
+    const tabs = app.querySelector('.tabs');
+    const button = tabs && Array.from(tabs.querySelectorAll('[data-store-tab]')).find(b => b.dataset.storeTab === p.storeTab);
+    if (button) {
+      tab(button, p.storeTab);
+      if (p.storeTab === 'access') tabs.scrollLeft = tabs.scrollWidth;
+    }
+  }
   const nav = [['home','home',t('home')],['stores','search',t('find_club')],['casts','users',t('find_girl')],['events','calendar',t('events')],['coupons','ticket',t('coupons')],['mypage','user',t('mypage')]];
   document.getElementById('fnav').innerHTML = nav.map(n => `<a class="${p.name===n[0]?'on':''}" href="javascript:go('${n[0]}')">${ic(n[1],19)}<span>${n[2]}</span></a>`).join('');
   document.querySelectorAll('.car').forEach(el => { if (!el._init) { el._init = 1; carInit(el.id, el.querySelectorAll('.car-slide').length); } });
