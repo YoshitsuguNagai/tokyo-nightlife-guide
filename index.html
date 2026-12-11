@@ -326,7 +326,7 @@ const t = k => I[LANG]?.[k] ?? I.en[k] ?? k;
 const DETAIL_TR = {
   '月曜日':['Monday','星期一'],'火曜日':['Tuesday','星期二'],'水曜日':['Wednesday','星期三'],
   '木曜日':['Thursday','星期四'],'金曜日':['Friday','星期五'],'土曜日':['Saturday','星期六'],'日曜日':['Sunday','星期日'],
-  '祝日':['Public holidays','法定节假日'],'祝祭日':['Public holidays','法定节假日'],
+  '祝日':['Public holidays','法定节假日'],'祝祭日':['Public holidays','法定节假日'],'祝':['Public holidays','法定节假日'],
   '不定休':['Irregular closing days','休息日不固定'],'定休日なし':['Open daily','每天营业'],
   '年中無休':['Open year-round','全年无休'],'無休':['Open daily','每天营业'],
   '現金':['Cash','现金'],'電子マネー':['Electronic money','电子钱包'],'QR決済':['QR payments','扫码支付'],
@@ -337,6 +337,112 @@ const DETAIL_TR = {
   '翌':['Next day ','次日 '],'時':[':00',':00'],
   '無料':['Free','免费'],'応相談':['Ask the club','请咨询店铺'],
   '税別':['Tax not included','未含税'],'税込':['Tax included','含税']
+};
+Object.assign(DETAIL_TR, {
+  "土日祝": [
+    "Saturdays, Sundays and public holidays",
+    "周六、周日及法定节假日"
+  ],
+  "ピラティス": [
+    "Pilates",
+    "普拉提"
+  ],
+  "デコること": [
+    "Decorating and customizing things",
+    "装饰和DIY"
+  ],
+  "美味しいご飯を食べること": [
+    "Enjoying good food",
+    "品尝美食"
+  ],
+  "ゲーム": [
+    "Video games",
+    "电子游戏"
+  ],
+  "犬と戯れる": [
+    "Playing with dogs",
+    "和狗狗玩"
+  ],
+  "バスケットボール": [
+    "Basketball",
+    "篮球"
+  ],
+  "ポーカー": [
+    "Poker",
+    "扑克"
+  ],
+  "ダンス": [
+    "Dancing",
+    "跳舞"
+  ],
+  "歌": [
+    "Singing",
+    "唱歌"
+  ],
+  "アニメ": [
+    "Anime",
+    "动画"
+  ],
+  "漫画": [
+    "Manga",
+    "漫画"
+  ]
+});
+const COST_TEXT = {
+  "メイン 15,000円／60分。VIPも基本15,000円／60分。個室利用料は4名以下30,000円／60分、5名以上50,000円／60分": [
+    "Main floor: ¥15,000 per 60 min. Standard VIP rate: ¥15,000 per 60 min. Private rooms: ¥30,000 per 60 min for up to 4 guests; ¥50,000 per 60 min for 5 or more.",
+    "主厅：¥15,000／60分钟。VIP基本价：¥15,000／60分钟。包厢：4人及以下¥30,000／60分钟，5人及以上¥50,000／60分钟。"
+  ],
+  "メインフロア 20:00〜20:59＝10,000円/60分、21:00〜LAST＝14,000円/60分。VIP ROOM＝40,000円/60分、和室・サロン＝30,000円/60分。フリードリンク3,000円、指名・場内指名3,000円、同伴4,000円": [
+    "Main floor: ¥10,000 per 60 min from 20:00 to 20:59; ¥14,000 per 60 min from 21:00 to closing. VIP room: ¥40,000 per 60 min; Japanese-style room or salon: ¥30,000 per 60 min. Free-flow drinks: ¥3,000; cast request (including on-site requests): ¥3,000; accompanied entry: ¥4,000.",
+    "主厅：20:00至20:59为¥10,000／60分钟；21:00起至打烊为¥14,000／60分钟。VIP包厢：¥40,000／60分钟；日式包厢或沙龙：¥30,000／60分钟。畅饮¥3,000；指定公关（含店内指定）¥3,000；陪同入店¥4,000。"
+  ],
+  "サービス料・TAX 30％・10％": [
+    "Service charge: 30%; tax: 10%",
+    "服务费30%，税费10%"
+  ],
+  "30％＋消費税10％": [
+    "30% + 10% consumption tax",
+    "30%另加10%消费税"
+  ],
+  "22:59まで30％／23:00以降35％": [
+    "30% until 22:59; 35% from 23:00",
+    "截至22:59为30%，23:00起为35%"
+  ]
+};
+const COST_LABELS = {
+  "ロイヤルプライベート": [
+    "Royal private room",
+    "皇家包厢"
+  ],
+  "ロイヤルVIP": [
+    "Royal VIP",
+    "皇家VIP"
+  ],
+  "セミVIP": [
+    "Semi-VIP",
+    "半VIP区"
+  ],
+  "メイン": [
+    "Main floor",
+    "主厅"
+  ],
+  "個室": [
+    "Private room",
+    "包厢"
+  ],
+  "チャージ料金": [
+    "charge",
+    "费用"
+  ],
+  "チャージ": [
+    "charge",
+    "费用"
+  ],
+  "テーブル": [
+    "Table",
+    "桌台"
+  ]
 };
 const SHORT_DAYS = {月:'月曜日',火:'火曜日',水:'水曜日',木:'木曜日',金:'金曜日',土:'土曜日',日:'日曜日'};
 const DETAIL_PATTERNS = {
@@ -351,17 +457,39 @@ function translateDetail(value, field){
   if (LANG === 'ja') return v;
   const i = LANG === 'zh' ? 1 : 0;
   const word = x => Object.hasOwn(DETAIL_TR, x) ? DETAIL_TR[x][i] : x;
-  if (field === 'closed' || field === 'pay' || field === 'hobbies') {
-    return v.split(DETAIL_PATTERNS.split).map(part => {
-      if (field !== 'closed') return word(part);
+
+  const joiner = LANG === 'zh' ? '、' : ', ';
+  if (field === 'closed') {
+    const [days, note = ''] = v.split(/\s*※\s*/, 2);
+    const cleanDays = days.trim().replace(/[)）]$/, '');
+    const text = cleanDays.split(DETAIL_PATTERNS.split).map(part => {
       const m = part.match(DETAIL_PATTERNS.closed);
-      if (!m) return part;
-      return word(SHORT_DAYS[m[1].replace(/曜$/, '')] || m[1]);
-    }).join(LANG === 'zh' ? '、' : ', ');
+      return word(m ? SHORT_DAYS[m[1].replace(/曜$/, '')] || m[1] : part);
+    }).join(joiner);
+    const notes = {
+      '祝日営業の場合あり':['May open on public holidays','部分法定节假日可能营业'],
+      '祝日休業の場合あり':['May close on public holidays','部分法定节假日可能休息']
+    };
+    return note ? text+' ('+(Object.hasOwn(notes,note) ? notes[note][i] : note)+')' : text;
   }
-  if (field === 'cost') return v.replace(DETAIL_PATTERNS.cost, (m, yen) => yen ? '¥'+yen : word(m));
-  if (field === 'hours') return v.replace(DETAIL_PATTERNS.time, (m, h, min) =>
-    h ? Number(h.normalize('NFKC'))+':'+(min ? min.normalize('NFKC').padStart(2,'0') : '00') : word(m));
+  if (field === 'pay' || field === 'hobbies') {
+    const split = field === 'hobbies' ? /\s*[,、，・／/。．.\n]+\s*/ : DETAIL_PATTERNS.split;
+    return v.split(split).filter(Boolean).map(word).join(joiner);
+  }
+  if (field === 'cost') {
+    if (Object.hasOwn(COST_TEXT, v)) return COST_TEXT[v][i];
+    const labels = /ロイヤルプライベート|ロイヤルVIP|セミVIP|メイン|個室|チャージ料金|チャージ|テーブル/g;
+    return v.replace(labels, m => COST_LABELS[m][i])
+      .replace(DETAIL_PATTERNS.cost, (m, yen) => yen ? '¥'+yen : word(m))
+      .replace(/(\d+)分/g, (_, n) => n+(LANG==='zh' ? '分钟' : ' min'))
+      .replace(/([a-z])(?=\d+ min)/gi, '$1 ').replace(/・/g, LANG==='zh'?'、':' / ')
+      .replace(/／/g, LANG==='zh'?'；':'; ').replace(/[〜～]/g, '–').replace(/％/g, '%');
+  }
+  if (field === 'hours') {
+    const localized = v.replace(DETAIL_PATTERNS.time, (m, h, min) =>
+      h ? Number(h.normalize('NFKC'))+':'+(min ? min.normalize('NFKC').padStart(2,'0') : '00') : word(m));
+    return localized.replace(/[〜～]/g, '–');
+  }
   return v;
 }
 function detailBudget(s){
@@ -498,7 +626,7 @@ function storeCardRail(s){
       <div class="cr-l">
         <div style="display:flex;align-items:center;gap:8px">${s.logo?`<img src="${esc(s.logo)}" alt="" style="width:26px;height:26px;object-fit:contain;border-radius:6px;background:rgba(0,0,0,.5);border:1px solid var(--line);padding:2px;flex:none">`:''}<h3 style="min-width:0;margin:0">${esc(L(s,'name'))}</h3></div>
         <div class="stars" style="margin-top:3px">${stars(s.rating_avg)} <span style="color:#e8e2d0">${s.rating_avg||'-'} (${s.review_count})</span></div>
-        <div class="cr-store">${ic('pin',11)} ${s.area?esc(L(s.area,'name')):''}　${ic('clock',11)} ${esc(s.open_hours||'')}</div>
+        <div class="cr-store">${ic('pin',11)} ${s.area?esc(L(s.area,'name')):''}　${ic('clock',11)} ${esc(s.open_hours ? translateDetail(s.open_hours,'hours') : '')}</div>
         <div class="cr-store">${ic('banknote',11)} ¥${(s.budget_min||0).toLocaleString()}${budMax}</div>
       </div>
       ${tags?`<div class="cr-r">${tags}</div>`:''}
@@ -513,7 +641,7 @@ function storeCard(s){
     <div class="ovl-txt">
       <div style="display:flex;align-items:center;gap:8px">${s.logo?`<img src="${esc(s.logo)}" alt="" style="width:28px;height:28px;object-fit:contain;border-radius:6px;background:rgba(0,0,0,.5);border:1px solid var(--line);padding:2px;flex:none">`:''}<h3 style="min-width:0">${esc(L(s,'name'))}</h3></div>
       <div class="stars">${stars(s.rating_avg)} <span style="color:#e8e2d0">${s.rating_avg||'-'} (${s.review_count})</span></div>
-      <div class="meta"><span>${ic('pin',12)} ${s.area?esc(L(s.area,'name')):''}</span><span>${ic('clock',12)} ${esc(s.open_hours||'')}</span></div>
+      <div class="meta"><span>${ic('pin',12)} ${s.area?esc(L(s.area,'name')):''}</span><span>${ic('clock',12)} ${esc(s.open_hours ? translateDetail(s.open_hours,'hours') : '')}</span></div>
       <div class="meta"><span>${ic('banknote',12)} ¥${(s.budget_min||0).toLocaleString()}${budMax}</span></div>
     </div>
     <div class="bd">
@@ -687,7 +815,7 @@ async function pageStore(id){
   <div class="wrap" style="padding-bottom:70px">${backBtn()}
   ${photos.length>1?`<div style="margin-top:16px;display:flex;align-items:center;gap:14px">${s.logo?`<img src="${esc(s.logo)}" alt="" style="width:56px;height:56px;object-fit:contain;border-radius:10px;background:var(--bg3);border:1px solid var(--line);padding:4px">`:''}<div><h1 style="font-family:var(--serif);font-size:28px;font-weight:600">${esc(L(s,'name'))}</h1>
     <div class="stars" style="font-size:15px">${stars(s.rating_avg)} ${s.rating_avg} (${s.review_count} ${t('reviews_of')})</div></div></div>`:''}
-  <div class="meta" style="margin-top:14px"><span>${ic('pin',13)} ${s.area?esc(L(s.area,'name')):''}</span><span>${ic('clock',13)} ${esc(s.open_hours||'')}</span><span>${ic('banknote',13)} ¥${(s.budget_min||0).toLocaleString()}${(s.budget_max&&Number(s.budget_max)>0)?('〜¥'+Number(s.budget_max).toLocaleString()):'〜'}</span></div>
+  <div class="meta" style="margin-top:14px"><span>${ic('pin',13)} ${s.area?esc(L(s.area,'name')):''}</span><span>${ic('clock',13)} ${esc(s.open_hours ? translateDetail(s.open_hours,'hours') : '')}</span><span>${ic('banknote',13)} ${esc(detailBudget(s))}</span></div>
   <div style="margin-top:9px">${featTags(s)}${s.reservation_ok?`<span class="tag">${t('reserve_ok')}</span>`:''}</div>
   <div class="sns-row">
     ${s.phone?`<a class="btn sm ghost" href="tel:${esc(s.phone)}">${ic('phone',13)} ${t('call')}</a>`:''}
