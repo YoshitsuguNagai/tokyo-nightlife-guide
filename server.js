@@ -191,12 +191,17 @@ app.get('/api/casts/:id', (req, res) => {
 
 app.get('/api/events', (req, res) => {
   let sql = `SELECT e.*, s.name_en store_name_en, s.name_ja store_name_ja, s.name_zh store_name_zh FROM events e JOIN stores s ON s.id=e.store_id WHERE e.status='published' AND s.status='published'`;
-  if (req.query.when === 'today') sql += ` AND e.event_date=date('now','+9 hours')`;
-  else if (req.query.when === 'week') sql += ` AND e.event_date BETWEEN date('now','+9 hours') AND date('now','localtime','+7 day')`;
-  res.json(db.prepare(sql + ' ORDER BY e.event_date').all());
+  const today = "date('now','+9 hours')";
+  const lastDay = "COALESCE(NULLIF(e.end_date,''),e.event_date)";
+  const args = [];
+  if (req.query.when === 'today') sql += ` AND e.event_date<=${today} AND ${lastDay}>=${today}`;
+  else if (req.query.when === 'week') sql += ` AND e.event_date<=date('now','+9 hours','+7 days') AND ${lastDay}>=${today}`;
+  else if (req.query.when === 'upcoming') sql += ` AND ${lastDay}>=${today}`;
+  if (EVENT_CATEGORIES.includes(req.query.category)) { sql += ' AND e.category=?'; args.push(req.query.category); }
+  res.json(db.prepare(sql + ' ORDER BY e.event_date,e.start_time,e.id').all(...args));
 });
 app.get('/api/events/:id', (req, res) => {
-  const e = db.prepare(`SELECT e.*, s.name_en store_name_en, s.name_ja store_name_ja, s.name_zh store_name_zh, s.address store_address, s.open_hours store_hours, s.budget_min, s.budget_max, s.hue store_hue FROM events e JOIN stores s ON s.id=e.store_id WHERE e.id=? AND e.status='published'`).get(int(req.params.id));
+  const e = db.prepare(`SELECT e.*, s.name_en store_name_en, s.name_ja store_name_ja, s.name_zh store_name_zh, s.address store_address, s.open_hours store_hours, s.budget_min, s.budget_max, s.hue store_hue FROM events e JOIN stores s ON s.id=e.store_id WHERE e.id=? AND e.status='published' AND s.status='published'`).get(int(req.params.id));
   if (!e) return res.status(404).json({ error: 'not found' });
   res.json(e);
 });
@@ -327,7 +332,7 @@ const TABLES = {
   stores:  ['area_id','name_ja','name_en','name_zh','desc_ja','desc_en','desc_zh','logo','cover_image','images','hue','genre','address','google_map_url','open_hours','closed_days','phone','line_url','instagram','website','budget_min','budget_max','charge','service_fee','payment_methods','foreigner_welcome','english_ok','chinese_ok','credit_card_ok','reservation_ok','cast_count','is_recommended','sort_order','status'],
   casts:   ['store_id','name','display_name','photo','photos','hue','profile_ja','profile_en','profile_zh','height','hobbies','favorites','languages','english_ok','chinese_ok','recommend_ja','recommend_en','recommend_zh','sns_instagram','sns_tiktok','sns_x','is_popular','sort_order','status','bust','birthplace','style_type','alcohol','skill','face','body_style','hair','birth_month'],
   reviews: ['store_id','cast_id','author_name','rating','rating_service','rating_atmosphere','rating_price','rating_cast','rating_foreigner','title','body','visit_date','language','status'],
-  events:  ['store_id','title_ja','title_en','title_zh','desc_ja','desc_en','desc_zh','event_date','start_time','end_date','end_time','image','hue','status'],
+  events:  ['store_id','title_ja','title_en','title_zh','desc_ja','desc_en','desc_zh','event_date','start_time','end_date','end_time','image','hue','status','category'],
   coupons: ['store_id','title_ja','title_en','title_zh','desc_ja','desc_en','desc_zh','conditions_ja','conditions_en','conditions_zh','code','valid_from','valid_until','image','hue','status'],
   blogs:   ['slug','category','title_ja','title_en','title_zh','body_ja','body_en','body_zh','seo_title','seo_description','image','hue','status'],
   users:   ['name','email','country','language','role','store_id','is_blocked'],
@@ -335,6 +340,41 @@ const TABLES = {
   notifications:['store_id','user_id','template_ja','template_en','template_zh','channel','status'],
   settings:['key','value']
 };
+
+const EVENT_CATEGORIES = ['anniversary','birthday','seasonal','other'];
+const EVENT_STATUSES = ['draft','published','hidden'];
+const eventDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+  Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
+const eventTime = v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+function prepareEvent(req, res, previous) {
+  const u = req.user, b = req.body || {};
+  const input = Object.fromEntries(TABLES.events.filter(k => Object.prototype.hasOwnProperty.call(b,k)).map(k => [k,b[k]]));
+  if (u.role === 'store') {
+    const sid = Number(u.store_id);
+    if (!Number.isSafeInteger(sid) || sid < 1 || (input.store_id != null && input.store_id !== '' && Number(input.store_id) !== sid))
+      return res.status(403).json({error:'担当店舗のイベントのみ登録・編集できます'});
+    input.store_id = sid;
+  }
+  const event = {...previous,...input};
+  const fail = error => res.status(400).json({error});
+  const sid = Number(event.store_id);
+  const venue = Number.isSafeInteger(sid) && sid > 0 && db.prepare('SELECT id FROM stores WHERE id=?').get(sid);
+  if (!venue) return fail('開催店舗を選択してください');
+  if (!['ja','en','zh'].some(l => String(event['title_'+l] ?? '').trim())) return fail('イベント名を入力してください');
+  if (!eventDay(event.event_date) || (event.end_date && (!eventDay(event.end_date) || event.end_date < event.event_date)))
+    return fail('開催期間を確認してください');
+  if ((event.start_time && !eventTime(event.start_time)) || (event.end_time && !eventTime(event.end_time)))
+    return fail('開催時間を確認してください');
+  if ((event.end_date || event.event_date) === event.event_date && event.start_time && event.end_time && event.end_time < event.start_time)
+    return fail('翌日に終了する場合は、終了日を翌日にしてください');
+  const category = event.category || 'other', status = event.status || 'draft';
+  if (!EVENT_CATEGORIES.includes(category) || !EVENT_STATUSES.includes(status)) return fail('イベント種別・公開状態を確認してください');
+  if (input.image && !/^https:\/\/[^\s]+$|^\/uploads\/[a-zA-Z0-9._-]+$/.test(input.image))
+    return fail('画像はHTTPSまたは既存のアップロード画像を指定してください');
+  if (input.hue !== undefined) input.hue = input.hue == null || input.hue === '' ? 45 : Math.max(0,Math.min(360,int(input.hue)));
+  req.body = {...input,store_id:sid,category,status};
+  return null;
+}
 
 app.get('/api/admin/stats', auth, staffOnly, (req, res) => {
   const c = t => db.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n;
@@ -370,8 +410,11 @@ app.get('/api/admin/:table', auth, staffOnly, (req, res) => {
   if (!TABLES[tbl]) return res.status(404).json({ error: 'unknown table' });
   if (tbl === 'settings' && req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
   if (tbl === 'users' && req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
-  let rows = db.prepare(`SELECT * FROM ${tbl} ORDER BY ${tbl === 'settings' ? 'key' : 'id DESC'} LIMIT 500`).all();
   const u = req.user;
+  if (tbl === 'events' && u.role === 'cast') return res.status(403).json({error:'forbidden'});
+  let rows = tbl === 'events' && u.role === 'store'
+    ? db.prepare('SELECT * FROM events WHERE store_id=? ORDER BY event_date DESC,id DESC LIMIT 500').all(u.store_id)
+    : db.prepare(`SELECT * FROM ${tbl} ORDER BY ${tbl === 'settings' ? 'key' : 'id DESC'} LIMIT 500`).all();
   if (u.role === 'store') {
     if (tbl === 'stores') rows = rows.filter(r => r.id === u.store_id);
     if (['casts','events','coupons','notifications'].includes(tbl)) rows = rows.filter(r => r.store_id === u.store_id);
@@ -424,6 +467,7 @@ app.post('/api/admin/:table', auth, staffOnly, (req, res) => {
   }
   if (u.role === 'cast' && tbl !== 'casts') return res.status(403).json({ error: 'forbidden' });
   if (u.role === 'store' && ['blogs','areas','users','settings'].includes(tbl)) return res.status(403).json({ error: 'forbidden' });
+  if (tbl === 'events' && prepareEvent(req,res)) return;
   if (u.role !== 'admin' && req.body.store_id && owns.stores && tbl !== 'stores') {
     if (u.role === 'store' && int(req.body.store_id) !== u.store_id) return res.status(403).json({ error: 'forbidden' });
   }
@@ -443,6 +487,11 @@ app.put('/api/admin/:table/:id', auth, staffOnly, (req, res) => {
   if (u.role !== 'admin' && owns[tbl] && !owns[tbl](u, int(rid))) return res.status(403).json({ error: 'forbidden' });
   if (u.role === 'cast' && tbl !== 'casts' && tbl !== 'reviews') return res.status(403).json({ error: 'forbidden' });
   if (u.role === 'store' && ['blogs','areas'].includes(tbl)) return res.status(403).json({ error: 'forbidden' });
+  if (tbl === 'events') {
+    const prev = db.prepare('SELECT * FROM events WHERE id=?').get(int(rid));
+    if (!prev) return res.status(404).json({error:'not found'});
+    if (prepareEvent(req,res,prev)) return;
+  }
   const keys = cols.filter(k => req.body[k] !== undefined);
   if (!keys.length) return res.status(400).json({ error: 'no fields' });
   const keyCol = tbl === 'settings' ? 'key' : 'id';

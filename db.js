@@ -177,6 +177,7 @@ addCol('reviews', 'reply_by', 'TEXT');
 addCol('reviews', 'reply_role', 'TEXT');
 addCol('reviews', 'reply_at', 'TEXT');
 addCol('events', 'end_date', 'TEXT');
+addCol('events', 'category', "TEXT NOT NULL DEFAULT 'other'");
 addCol('coupons', 'valid_from', 'TEXT');
 addCol('messages', 'kind', 'TEXT');        // store_chat | cast_chat | inquiry | reservation
 addCol('messages', 'resv_date', 'TEXT');

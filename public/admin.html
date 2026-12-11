@@ -93,6 +93,8 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 function toast(m){ const d = document.createElement('div'); d.className='toast'; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
 
 const ST_OPTS = { published:'公開', hidden:'非公開' };
+const EVENT_TYPES = {anniversary:'周年',birthday:'キャストバースデー',seasonal:'季節イベント（バレンタインなど）',other:'その他'};
+const EVENT_STATES = {draft:'下書き',published:'公開',hidden:'非公開'};
 const BOOL_OPTS = { 1:'する', 0:'しない' };
 const PAY_OPTS = ['現金','VISA','Mastercard','AMEX','JCB','Diners','電子マネー','QR決済','その他'];
 const SEL = {
@@ -155,12 +157,12 @@ const F = {
   {k:'status',l:'掲載ステータス',type:'select',opts:ST_OPTS}],
  areas:[{k:'slug',l:'スラッグ（英小文字 例: roppongi）'},{k:'name_ja',l:'名前（日本語）',tr:'name'},{k:'name_en',l:'名前（English）'},{k:'name_zh',l:'名前（中文）'},{k:'sort_order',l:'表示順',type:'number'},{k:'status',l:'ステータス',type:'select',opts:ST_OPTS}],
  events:[
-  {k:'store_id',l:'開催店舗',type:'store'},
+  {k:'store_id',l:'開催店舗',type:'store'},{k:'category',l:'イベント種別',type:'select',opts:EVENT_TYPES},
   {k:'title_ja',l:'イベント名（日本語）',tr:'title'},{k:'title_en',l:'イベント名（English）'},{k:'title_zh',l:'イベント名（中文）'},
   {k:'desc_ja',l:'説明（日本語）',type:'textarea',tr:'desc'},{k:'desc_en',l:'説明（English）',type:'textarea'},{k:'desc_zh',l:'説明（中文）',type:'textarea'},
-  {k:'event_date',l:'開催開始日',type:'date'},{k:'start_time',l:'開催開始時間',type:'time'},{k:'end_date',l:'開催終了日（1日のみは同日）',type:'date'},{k:'end_time',l:'開催終了時間',type:'time'},
+  {k:'event_date',l:'開催開始日（必須・日本時間）',type:'date'},{k:'start_time',l:'開催開始時間',type:'time'},{k:'end_date',l:'開催終了日',type:'date',help:'1日だけなら空欄でOK。深夜0時を過ぎて終了する場合は翌日を選択。'},{k:'end_time',l:'開催終了時間',type:'time'},
   {k:'image',l:'イベント画像',type:'image'},{k:'hue',l:'画像未設定時のテーマ色',type:'number'},
-  {k:'status',l:'公開状態',type:'select',opts:ST_OPTS}],
+  {k:'status',l:'公開状態',type:'select',opts:EVENT_STATES,help:'「公開」で来店者向けに表示します。「キャストバースデー」は公開後にホームのキャスト誕生日にも表示されます。'}],
  coupons:[
   {k:'store_id',l:'対象店舗',type:'store'},
   {k:'title_ja',l:'クーポン名（日本語）',tr:'title'},{k:'title_en',l:'クーポン名（English）'},{k:'title_zh',l:'クーポン名（中文）'},
@@ -258,13 +260,16 @@ function tableHtml(table, rows){
   const fields = F[table] || [];
   const cols = table === 'settings' ? ['key','value']
     : table === 'reviews' ? ['id','__kind','__target','author_name','rating','body','status']
+    : table === 'events' ? ['store_id','category','title_ja','event_date','status']
     : ['id', ...fields.slice(0,4).map(f=>f.k), 'status'];
   const pend = table==='reviews' ? rows.filter(r=>r.status==='pending').length : 0;
   const head = c => c==='__kind'?'種別':c==='__target'?'対象':esc((fields.find(f=>f.k===c)||{}).l||c);
   const cell = (r,c) => {
     if (c==='__kind') return r.cast_id?`<span class="badge castbadge">キャスト</span>`:`<span class="badge storebadge">店舗</span>`;
     if (c==='__target') return r.cast_id?esc((CASTS.find(x=>x.id===r.cast_id)||{}).display_name||'#'+r.cast_id):esc((STORES.find(x=>x.id===r.store_id)||{}).name_ja||'#'+r.store_id);
-    if (c==='status') return badge(r[c]);
+    if (c==='status') return table==='events' ? esc(EVENT_STATES[r[c]] || r[c]) : badge(r[c]);
+    if (table==='events' && c==='category') return esc(EVENT_TYPES[r[c]] || EVENT_TYPES.other);
+    if (table==='events' && c==='title_ja') return esc(short(r.title_ja || r.title_en || r.title_zh));
     if (c==='body') return esc(short(r[c])) + (r.reply_body ? '<br><span style="color:var(--gold2);font-size:10px">↩ ' + esc(short(r.reply_body)) + '</span>' : '');
     if (c==='area_id'||c==='store_id') return esc((c==='area_id'?AREAS:STORES).find(a=>a.id===r[c])?.name_ja||r[c]||'');
     return esc(short(r[c]));
@@ -339,7 +344,7 @@ async function editRow(table, id){
   const seenTr = new Set();
   const html = `<div class="box"><h3>${row ? '編集' : '新規追加'} — ${esc((MENU.find(m=>m[0]===table)||['','',table])[2]||table)}</h3><div class="frm">
     ${fields.map(f => {
-      const val = row ? (row[f.k] ?? '') : (f.type==='bool' ? 1 : (f.k==='status' ? (table==='reviews'?'pending':'published') : ''));
+      const val = row ? (row[f.k] ?? '') : (f.type==='bool' ? 1 : (f.k==='status' ? (table==='events'?'draft':table==='reviews'?'pending':'published') : (table==='events' && f.k==='category' ? 'other' : '')));
       let inp = '';
       if (f.type === 'textarea') inp = `<textarea data-k="${f.k}" rows="4">${esc(val)}</textarea>`;
       else if (f.type === 'number') inp = `<input data-k="${f.k}" type="number" value="${esc(val)}" ${isSettings&&row&&f.k==='key'?'disabled':''}>`;
@@ -348,6 +353,16 @@ async function editRow(table, id){
       else if (f.type === 'bool') inp = `<select data-k="${f.k}" data-num="1">${Object.entries(BOOL_OPTS).map(([v,l])=>`<option value="${v}" ${String(val)===v?'selected':''}>${l}</option>`).join('')}</select>`;
       else if (f.type === 'select') inp = `<select data-k="${f.k}"><option value="">— 未選択 —</option>${Object.entries(f.opts).map(([v,l])=>`<option value="${v}" ${String(val)===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
       else if (f.type === 'area') inp = `<select data-k="${f.k}" data-num="1"><option value="">— 選択 —</option>${AREAS.map(a=>`<option value="${a.id}" ${row&&row[f.k]===a.id?'selected':''}>${esc(a.name_ja)}</option>`).join('')}</select>`;
+      else if (table==='events' && f.k==='store_id' && ME_ROLE==='store') {
+        inp = `<input type="text" value="${esc(STORES.find(s=>s.id===ME_STORE)?.name_ja || '')}" readonly>`;
+      }
+      else if (table==='events' && f.k==='image' && ME_ROLE==='store') {
+        const own = STORES.find(s=>s.id===ME_STORE) || {};
+        let photos = [];
+        try { const raw=JSON.parse(own.images || '[]'); if (Array.isArray(raw)) photos=raw; } catch {}
+        photos = [...new Set([own.cover_image,...photos].filter(s=>typeof s==='string' && s))];
+        inp = `<select data-k="image"><option value="">画像なし</option>${val && !photos.includes(val) ? `<option value="${esc(val)}" selected>現在の画像</option>` : ''}${photos.map((url,i)=>`<option value="${esc(url)}" ${url===val?'selected':''}>店舗写真 ${i+1}</option>`).join('')}</select><div class="help">登録済みの店舗写真から選べます（任意）。</div>`;
+      }
       else if (f.type === 'store') inp = `<select data-k="${f.k}" data-num="1"><option value="">— 選択 —</option>${STORES.map(s=>`<option value="${s.id}" ${row&&row[f.k]===s.id?'selected':''}>#${s.id} ${esc(s.name_ja)}</option>`).join('')}</select>`;
       else if (f.type === 'cast') inp = `<select data-k="${f.k}" data-num="1"><option value="">— 店舗口コミ（キャスト指定なし）—</option>${CASTS.map(c=>`<option value="${c.id}" ${row&&row[f.k]===c.id?'selected':''}>${esc(c.display_name||c.name)}（${esc((STORES.find(s=>s.id===c.store_id)||{}).name_ja||'')}）</option>`).join('')}</select>`;
       else if (f.type === 'langchecks') { const cur = String(val||'').split(',').map(x=>x.trim()).filter(Boolean);
@@ -440,8 +455,13 @@ async function saveRow(table, id, btn){
     if (el.type === 'hidden' || el.tagName === 'SELECT' || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')
       data[el.dataset.k] = (el.dataset.num || el.type === 'number') ? (el.value === '' ? null : (parseInt(el.value, 10) || 0)) : el.value;
   });
-  const r = await API(id == null ? '/api/admin/' + table : `/api/admin/${table}/${id}`,
-    { method: id == null ? 'POST' : 'PUT', body: JSON.stringify(data) });
+  if (btn.disabled) return;
+  btn.disabled = true;
+  let r;
+  try { r = await API(id == null ? '/api/admin/' + table : `/api/admin/${table}/${id}`,
+    { method: id == null ? 'POST' : 'PUT', body: JSON.stringify(data) }); }
+  catch { return toast('保存できませんでした。通信状況を確認してください。'); }
+  finally { btn.disabled = false; }
   if (r.error) return toast(r.error);
   if (table === 'users' && id == null && r.invite) {
     btn.closest('.modal').remove();
