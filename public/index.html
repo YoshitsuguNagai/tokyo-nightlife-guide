@@ -230,6 +230,7 @@ input[type="date"].dt-ph.has-val::before{content:none}
 .scene-panel[hidden]{display:none}
 .scene-empty{margin:0;padding:20px 14px;text-align:center;border:1px solid var(--line);border-radius:12px;color:var(--sub);font-size:13px;line-height:1.6}
 .event-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.event-card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.event-hero>img{z-index:0}
+#tonight-events .empty{grid-column:1/-1}#tonight-events .event-card:only-child{grid-column:1/-1;max-width:560px}
 </style>
 </head>
 <body>
@@ -724,6 +725,31 @@ function reviewCard(r){
     ${r.store_name_en?`<div class="meta" style="margin-top:7px">${ic('home',12)} ${esc(r['store_name_'+LANG]||r.store_name_en)}</div>`:''}
     ${r.reply_body?`<div style="margin-top:10px;background:var(--bg3);border-left:2px solid var(--gold);border-radius:0 8px 8px 0;padding:10px 12px"><div style="font-size:11px;color:var(--gold2);margin-bottom:4px">${r.reply_role==='store'?t('reply_from_store'):r.reply_role==='cast'?t('reply_from_cast'):t('reply_from_site')} · ${esc(r.reply_by||'')}</div><div style="font-size:13px;color:#d9d4c7">${esc(r.reply_body)}</div></div>`:''}</div>`;
 }
+// One-day editorial listing based on the venue-supplied notice; never writes to the event database.
+const RIO_SURVEY_ID = -911;
+const RIO_SURVEY_DATE = '2026-12-11';
+const tokyoDate = (now = new Date()) => {
+  const bits = new Intl.DateTimeFormat('en', {timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+  return ['year','month','day'].map(key => bits.find(x => x.type===key).value).join('-');
+};
+function rioSurvey(now = new Date()) {
+  if (tokyoDate(now) !== RIO_SURVEY_DATE) return null;
+  return { id:RIO_SURVEY_ID, store_id:9, category:'other', event_date:RIO_SURVEY_DATE,
+    image:'https://res.cloudinary.com/srz6mwk3/image/upload/v1790222168/sktfh3dehpbadx8jz89r.jpg', hue:45,
+    store_name_ja:'クラブリオ六本木',store_name_en:'Club RIO Roppongi',store_name_zh:'六本木 Club RIO',
+    title_ja:'店内アンケート特典',title_en:'In-Venue Survey Offer',title_zh:'店内问卷礼遇',
+    desc_ja:'店内の案内からアンケートに回答し、スタッフにお声がけください。回答したご本人は「初回セット料金無料」または「シーバスリーガル12年プレゼント」のどちらか1つを選べます。\n\n12月11日掲載。特典の実施期間や、セット料金以外の費用は店舗でご確認ください。',
+    desc_en:'Complete the survey using the instructions at the venue and let a staff member know. The person who completes the survey may choose one offer: a waiver of the first set fee or a complimentary Chivas Regal 12.\n\nListed on December 11. Please check availability and any charges outside the set fee with the venue.',
+    desc_zh:'请按店内指引填写问卷，并告知工作人员。仅限填写问卷的本人二选一：免首轮套餐费，或获赠芝华士12年。\n\n12月11日刊登。活动期限及套餐费以外的其他费用，请向店铺确认。'
+  };
+}
+function withRioSurvey(rows, storeId) {
+  const list = Array.isArray(rows) ? rows : [];
+  const notice = rioSurvey();
+  if (!notice || (storeId != null && Number(storeId) !== notice.store_id)) return list;
+  return [notice,...list];
+}
+
 const EVENT_TEXT = {
   ja:{anniversary:'周年',birthday:'キャスト誕生日',seasonal:'季節イベント',other:'イベント',empty:'今夜の掲載イベントはありません。',noBirthdays:'現在、掲載中のバースデーはありません。'},
   en:{anniversary:'Anniversary',birthday:'Cast Birthday',seasonal:'Seasonal Event',other:'Event',empty:'No events listed for tonight.',noBirthdays:'No upcoming cast birthdays are listed.'},
@@ -865,7 +891,7 @@ async function pageHome(){
   </div>
   <section class="sec"><h2><em>◆</em>${t('rec_clubs')}</h2><div class="store-rail">${stores.filter(s => Number(s.is_recommended) === 1).slice(0,8).map(storeCardRail).join('')||`<div class="empty">—</div>`}</div><div class="rail-more"><a class="backlink" onclick="go('stores')">${t('view_list')}</a></div></section>
   <section class="sec"><h2><em>◆</em>${t('pop_girls')}</h2><div class="cast-rail">${casts.slice(0,8).map(castCardRail).join('')||`<div class="empty">—</div>`}</div><div class="rail-more"><a class="backlink" onclick="go('casts')">${t('view_list_casts')}</a></div></section>
-  <section class="sec" id="tonight-events"><h2><em>◆</em>${t('tonight')}</h2><span class="more" onclick="go('events')">${t('view')} →</span><div class="grid">${(Array.isArray(events)?events:[]).slice(0,4).map(eventCard).join('')||`<div class="empty">${eventWords().empty}</div>`}</div></section>
+  <section class="sec" id="tonight-events"><h2><em>◆</em>${t('tonight')}</h2><span class="more" onclick="go('events')">${t('view')} →</span><div class="grid">${withRioSurvey(events).slice(0,4).map(eventCard).join('')||`<div class="empty">${eventWords().empty}</div>`}</div></section>
   ${homePrivateRooms(stores,Array.isArray(birthdays)?birthdays:[])}
   <section class="sec" id="latest-reviews"><h2><em>◆</em>${t('latest_rev')}</h2><div style="display:flex;align-items:baseline;gap:12px;margin-top:10px"><span class="big-rating">${summary.avg}</span><span class="stars" style="font-size:20px">${stars(summary.avg)}</span><span style="color:var(--sub)">(${summary.cnt})</span></div>
     <div style="margin-top:12px">${reviews.slice(0,3).map(reviewCard).join('')||`<div class="empty">—</div>`}
@@ -1030,7 +1056,7 @@ async function pageStore(id){
     <div style="display:flex;align-items:baseline;gap:10px"><span class="big-rating">${s.rating_avg||'—'}</span><span class="stars" style="font-size:18px">${stars(s.rating_avg)}</span></div>
     <button type="button" class="btn sm ghost" style="margin-top:12px" onclick="reviewModal(${s.id},null,'${esc(L(s,'name')).replace(/'/g,'')}')">${ic('pen',13)} ${t('write_review')}</button>
     ${s.reviews.map(reviewCard).join('')||`<div class="empty">—</div>`}</div>
-  <div class="panel" id="p-events" style="display:none"><div class="grid">${s.events.map(eventCard).join('')||`<div class="empty">—</div>`}</div></div>
+  <div class="panel" id="p-events" style="display:none"><div class="grid">${withRioSurvey(s.events,s.id).map(eventCard).join('')||`<div class="empty">—</div>`}</div></div>
   <div class="panel" id="p-coupons" style="display:none"><div class="grid">${s.coupons.map(couponCard).join('')||`<div class="empty">—</div>`}</div></div>
   <div class="panel" id="p-access" style="display:none"><p style="margin-bottom:4px">${esc(localizedAddress(s.address))}</p>${mapBlock(s)}</div>
   </div>
@@ -1176,12 +1202,12 @@ function toggleMore(){
 }
 async function pageEvents(){
   const [a, b] = await Promise.all([API('/api/events?when=today'), API('/api/events?when=week')]);
-  return `<div class="wrap">${backBtn()}<section class="sec"><h2><em>◆</em>${t('tonight')}</h2><div class="grid">${a.map(eventCard).join('')||`<div class="empty">—</div>`}</div></section>
+  return `<div class="wrap">${backBtn()}<section class="sec"><h2><em>◆</em>${t('tonight')}</h2><div class="grid">${withRioSurvey(a).map(eventCard).join('')||`<div class="empty">—</div>`}</div></section>
   <section class="sec"><h2><em>◆</em>${t('this_week')}</h2><div class="grid">${b.map(eventCard).join('')||`<div class="empty">—</div>`}</div></section></div>`;
 }
 async function pageEvent(id){
-  const e = await API('/api/events/' + id);
-  if (e.error) return `<div class="wrap">${backBtn()}<div class="empty">—</div></div>`;
+  const e = Number(id) === RIO_SURVEY_ID ? rioSurvey() : await API('/api/events/' + id);
+  if (!e || e.error) return `<div class="wrap">${backBtn()}<div class="empty">—</div></div>`;
   return `<div class="detail-hero event-hero" style="background:${grad(Number(e.hue)||45)}">${eventImage(e.image)}<div><p class="tag g">${eventLabel(e)}</p><h1>${esc(eventLocal(e,'title'))}</h1></div></div>
   <div class="wrap">${backBtn()}<section class="sec" style="margin-top:14px">
   <dl class="kv">
