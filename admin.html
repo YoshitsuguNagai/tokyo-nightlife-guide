@@ -189,7 +189,7 @@ const F = {
  notifications:[{k:'store_id',l:'店舗',type:'store'},{k:'user_id',l:'送信先ユーザーID（空=全員）',type:'number'},{k:'template_ja',l:'メッセージ（日本語）',type:'textarea',tr:'template'},{k:'template_en',l:'メッセージ（English）',type:'textarea'},{k:'template_zh',l:'メッセージ（中文）',type:'textarea'},{k:'channel',l:'送信チャネル',type:'select',opts:{dm:'DM',email:'メール',line:'LINE'}},{k:'status',l:'状態',type:'select',opts:{draft:'下書き',sent:'送信済み'}}],
  settings:[{k:'key',l:'キー'},{k:'value',l:'値',type:'textarea'}]
 };
-const MENU = [['dashboard','▦','Dashboard'],['import','⇩','インポート'],['stores','◆','店舗'],['casts','◇','キャスト'],['areas','◎','エリア'],['users','◉','ユーザー'],['reviews','★','口コミ'],['messages','✉','DM'],['blogs','▤','ブログ'],['events','▣','イベント'],['coupons','▢','クーポン'],['notifications','♪','お知らせ・通知'],['settings','⚙','サイト設定']];
+const MENU = [['dashboard','▦','Dashboard'],['import','⇩','インポート'],['stores','◆','店舗'],['casts','◇','キャスト'],['cast-photos','▧','キャスト写真一括'],['areas','◎','エリア'],['users','◉','ユーザー'],['reviews','★','口コミ'],['messages','✉','DM'],['blogs','▤','ブログ'],['events','▣','イベント'],['coupons','▢','クーポン'],['notifications','♪','お知らせ・通知'],['settings','⚙','サイト設定']];
 
 async function render(){
   const root = document.getElementById('root');
@@ -237,6 +237,7 @@ async function render(){
       <p style="margin-top:18px;color:var(--sub);font-size:12px;line-height:2">多言語項目は「日本語」を入力して <b>自動翻訳</b> ボタンを押すと英語・中国語が自動入力されます（後から修正可）。<br>画像は「ファイルを選択」からアップロード（Cloudinary設定で永続保存。README参照）。<br>キャストの追加写真を登録すると、サイト側でカルーセル（写真スライダー）表示になります。</p>`;
     return;
   }
+  if (VIEW === 'cast-photos') return renderCastPhotoBulk(main);
   if (VIEW === 'import') return renderImport(main);
   if (VIEW === 'messages') return renderMessages(main);
   return renderTable(main, VIEW);
@@ -388,6 +389,78 @@ async function editRow(table, id){
   m.onclick = e => { if (e.target === m) m.remove(); };
   document.body.appendChild(m);
 }
+/* Administrator-only UI; uses existing authenticated upload/edit operations. */
+function castPhotoPlan(files, casts) {
+  const seen = new Set(), out = [];
+  for (const file of files) {
+    const m = /^s([1-9][0-9]*)-c([1-9][0-9]*)\.(jpg|jpeg|png|webp)$/i.exec(file.name);
+    const id = m && Number(m[2]), store = m && Number(m[1]);
+    const row = casts.find(c => c.id === id && c.store_id === store);
+    let reason = '';
+    if (!row) reason = '店舗とキャストを照合できません';
+    else if (casts.some(c => c.id === id && c.store_id !== store)) reason = 'IDが不明です';
+    else if (row.status !== 'published') reason = '公開済みのキャストのみ対象です';
+    else if (String(row.photo || '').trim()) reason = '写真登録済み（変更なし）';
+    else if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1 || file.size > 5*1024*1024) reason = 'JPEG・PNG・WebP（5MB以下）のみ';
+    else if (seen.has(id)) reason = '同じキャストのファイルが重複';
+    if (!reason) seen.add(id);
+    out.push({file, id, store, row, reason});
+  }
+  return out;
+}
+function renderCastPhotoBulk(main) {
+  if (ME_ROLE!=='admin') return go('casts');
+  main.innerHTML = `<div class="top"><h2>キャスト写真を一括登録</h2></div>
+  <p>店舗IDとキャストIDが一致し、メイン写真が空欄の公開キャストだけに登録します。既存写真・プロフィール・SNS・掲載状態は変更しません。</p>
+  <p class="help">ファイル名の例：s13-c150.jpg。店舗IDとキャストIDはそれぞれ管理一覧の番号です。</p>
+  <p><label class="uplabel">⇪ 写真をまとめて選択<input id="cast-bulk-files" type="file" multiple accept="image/jpeg,image/png,image/webp"></label></p>
+  <p id="cast-bulk-count" role="status"></p><div id="cast-bulk-preview"></div>
+  <button type="button" class="btn" id="cast-bulk-save" disabled>確認済みの写真を登録</button>`;
+  const input = main.querySelector('#cast-bulk-files'), box = main.querySelector('#cast-bulk-preview');
+  const status = main.querySelector('#cast-bulk-count'), button = main.querySelector('#cast-bulk-save');
+  const display = p => esc(p.row ? (STORES.find(s=>s.id===p.store)?.name_ja || '#'+p.store)+'／'+p.row.name : p.file.name);
+  const show = plan => box.innerHTML = '<table><thead><tr><th>写真</th><th>店舗／キャスト</th><th>照合結果</th></tr></thead><tbody>'+plan.map((p,i)=>`<tr><td>${esc(p.file.name)}</td><td>${display(p)}</td><td id="cast-bulk-row-${i}">${esc(p.reason || '登録予定')}</td></tr>`).join('')+'</tbody></table>';
+  let plan=[];
+  input.addEventListener('change', () => {
+    if(input.files.length>200){box.textContent='200枚以下に分けてください';button.disabled=true;plan=[];return;}
+    plan=castPhotoPlan(Array.from(input.files), CASTS);show(plan);
+    const pending=plan.filter(x=>!x.reason).length;
+    status.textContent=pending+'件登録予定／'+(plan.length-pending)+'件対象外';
+    button.disabled=!pending;
+  });
+  button.addEventListener('click',async()=>{
+    if (ME_ROLE!=='admin'||!plan.some(x=>!x.reason)) return;
+    button.disabled=true; input.disabled=true;
+    try {
+      const latest=await API('/api/admin/casts');
+      if (!Array.isArray(latest)) throw new Error('登録前に現在のキャスト一覧を取得できませんでした');
+      plan=castPhotoPlan(plan.map(p=>p.file),latest);show(plan);
+      let cursor=0,saved=0,failed=0,handled=0;
+      const work=async()=>{while(cursor<plan.length){
+        const i=cursor++,p=plan[i];if(p.reason)continue;
+        const mark=box.querySelector('#cast-bulk-row-'+i);
+        try {
+          const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('ファイルを読み込めません'));r.readAsDataURL(p.file);});
+          const up=await API('/api/upload',{method:'POST',body:JSON.stringify({filename:p.file.name,data})});
+          if(!up || up.error || up.storage!=='cloudinary' || typeof up.url!=='string' || !up.url.startsWith('https://res.cloudinary.com/'))throw new Error('クラウドへの保存を確認できません');
+          const now=await API('/api/admin/casts');
+          const current=Array.isArray(now) && now.find(c=>c.id===p.id && c.store_id===p.store && c.name===p.row.name && c.status==='published');
+          if(!current || String(current.photo||'').trim())throw new Error('照合後に登録状態が変更されました');
+          const put=await API('/api/admin/casts/'+p.id,{method:'PUT',body:JSON.stringify({photo:up.url})});
+          if(!put || put.ok!==true)throw new Error('プロフィールに保存できません');
+          saved++;mark.textContent='登録済み';
+        }catch(e){failed++;mark.textContent=e.message || '登録できませんでした';}
+        handled++;status.textContent='処理 '+handled+'件／登録 '+saved+'件／未完了 '+failed+'件';
+      }};
+      await Promise.all([work(),work(),work()]);
+      const fresh=await API('/api/admin/casts');
+      if(Array.isArray(fresh))CASTS=fresh;
+      status.textContent='完了：登録 '+saved+'件／未完了 '+failed+'件／対象外 '+plan.filter(p=>p.reason).length+'件';
+    }catch(e){status.textContent=e.message || '登録できませんでした';}
+    finally{input.disabled=false;input.value='';}
+  });
+}
+
 /* 複数画像フィールド (JSON配列で保存) */
 function multiImagesHtml(key, val){
   let arr = []; try { arr = JSON.parse(val || '[]'); } catch(e){}
