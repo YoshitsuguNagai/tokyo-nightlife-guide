@@ -23,9 +23,15 @@ img{max-width:100%}
 h1,h2,h3{line-height:1.35}
 .ic{display:inline-block;vertical-align:-3px;flex:none}
 .notranslate{translate:no}
-.hdr{position:sticky;top:0;z-index:50;background:rgba(11,11,12,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;justify-content:space-between}
+.hdr{position:sticky;top:0;z-index:50;background:rgba(11,11,12,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
 .logo{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:.14em;cursor:pointer;color:var(--txt)}
 .logo span{color:var(--gold)}
+.hdr .logo{border:0;background:none;padding:0;text-align:start;line-height:1.4;justify-self:start;overflow-wrap:anywhere}
+.hdr .langs{white-space:nowrap;justify-self:end}
+.home-jump{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:7px;min-height:44px;margin-top:6px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg3);color:var(--gold);font:600 13px var(--sans);cursor:pointer}
+.home-jump[hidden]{display:none}
+.home-jump:focus-visible,.hdr .logo:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:420px){.hdr{padding:10px 12px;column-gap:8px}.hdr .logo{font-size:16px;letter-spacing:.08em}.hdr .langs button{padding-inline:9px}}
 .langs{display:flex;gap:2px;background:var(--bg3);border:1px solid var(--line);border-radius:24px;padding:3px}
 .langs button{background:none;border:0;color:var(--sub);padding:7px 13px;border-radius:18px;font-size:12px;font-weight:500;letter-spacing:.05em;cursor:pointer;font-family:var(--sans);min-height:34px;-webkit-appearance:none;appearance:none}
 .langs button.on{background:var(--gold);color:#111;font-weight:700}
@@ -201,12 +207,13 @@ input[type="date"].dt-ph.has-val::before{content:none}
 </head>
 <body>
 <header class="hdr">
-  <div class="logo notranslate" onclick="go('home')" translate="no"><span>◆</span> <span id="sitename">Tokyo Nightlife Guide</span></div>
+  <button type="button" class="logo notranslate" onclick="go('home')" translate="no"><span aria-hidden="true">◆</span> <span id="sitename">Tokyo Nightlife Guide</span></button>
   <div class="langs notranslate" role="group" aria-label="Language" translate="no">
     <button type="button" data-lang="ja" onclick="setLang('ja')">JP</button>
     <button type="button" data-lang="en" onclick="setLang('en')">EN</button>
     <button type="button" data-lang="zh" onclick="setLang('zh')">中文</button>
   </div>
+  <button type="button" class="home-jump" id="home-jump" onclick="go('home')" hidden></button>
 </header>
 <main id="app"></main>
 <footer>◆ <span class="logo notranslate" id="f_sitename" translate="no">Tokyo Nightlife Guide</span><br><br>Discover the best clubs &amp; nightlife experiences in Tokyo.</footer>
@@ -247,7 +254,7 @@ const ic = (n, s) => `<svg class="ic" width="${s||17}" height="${s||17}" viewBox
 
 /* ================= i18n ================= */
 const I = {
- en:{people_unit:'',select_date:'Date',select_time:'Time',select_people:'Guests',find_club:'Find a Club',find_girl:'Find a Cast',reviews:'Reviews',events:'Events',coupons:'Coupons',blog:'Blog',home:'Home',back:'Back',
+ en:{home_jump:'Back to Home',people_unit:'',select_date:'Date',select_time:'Time',select_people:'Guests',find_club:'Find a Club',find_girl:'Find a Cast',reviews:'Reviews',events:'Events',coupons:'Coupons',blog:'Blog',home:'Home',back:'Back',
   hero1:'Discover <em>Tokyo</em> Nightlife',hero2:'Find the Best Clubs, Hostess Clubs & Nightlife Experiences in Tokyo',
   where:'Where do you want to go?',search:'Search',area:'Area',genre:'Genre',budget:'Budget',all:'All',
   g_cabaret:'Cabaret Club',g_lounge:'Lounge',g_club:'Club',
@@ -271,7 +278,7 @@ const I = {
   rv_store:'Club Review',rv_cast:'Cast Review',
   chat_club:'Chat with Club',reservation:'Reservation',need_login_chat:'Please log in to use chat.',resv_sent:'Reservation request sent',inquiry:'Inquiry',fav_add:'Added to favorites',fav_del:'Removed from favorites',fav_stores:'Favorite Clubs',fav_casts:'Favorite Cast',coupon_expired:'Expired',resv_date:'Preferred date',resv_time:'Preferred time',resv_people:'Guests',view_coupon:'View Coupon',chat_cast:'Chat with Cast',rv_min:'Please write at least 200 characters.',rv_ph:'Please describe the atmosphere, service, pricing and highlights in 200+ characters.',forgot:'Forgot password?',reset_sent:'Reset link issued. (Email sending requires SMTP setup - see README)',reset_done:'Password updated. Please log in.',new_pw:'New password (8+ chars)',set_pw:'Set Password',reply_from_store:'Reply from the Club',reply_from_cast:'Reply from the Cast',reply_from_site:'Reply from Tokyo Nightlife Guide',reply_ph:'Write a reply...',
   h1:'Under 150cm',h2:'150 – 159cm',h3:'160 – 169cm',h4:'170cm+',f_lang:'Languages',f_style_type:'Type',f_body_style:'Style'},
- ja:{people_unit:'名',select_date:'日にち',select_time:'時間',select_people:'人数',find_club:'お店を探す',find_girl:'キャストを探す',reviews:'口コミ',events:'イベント',coupons:'クーポン',blog:'ブログ',home:'ホーム',back:'戻る',
+ ja:{home_jump:'ホームに戻る',people_unit:'名',select_date:'日にち',select_time:'時間',select_people:'人数',find_club:'お店を探す',find_girl:'キャストを探す',reviews:'口コミ',events:'イベント',coupons:'クーポン',blog:'ブログ',home:'ホーム',back:'戻る',
   hero1:'東京の<em>夜</em>を、発見する',hero2:'東京のベストクラブ・キャバクラ・ナイトライフ体験を見つけよう',
   where:'どこへ行きますか?',search:'検索',area:'エリア',genre:'ジャンル',budget:'予算',all:'すべて',
   g_cabaret:'キャバクラ',g_lounge:'ラウンジ',g_club:'クラブ',
@@ -295,7 +302,7 @@ const I = {
   rv_store:'店舗口コミ',rv_cast:'キャスト口コミ',
   chat_club:'お店とチャット',reservation:'予約希望',need_login_chat:'チャットを利用するにはログインしてください',resv_sent:'予約希望を送信しました',inquiry:'問い合わせ',fav_add:'お気に入りに追加しました',fav_del:'お気に入りから削除しました',fav_stores:'お気に入り店舗',fav_casts:'お気に入りキャスト',coupon_expired:'期限切れ',resv_date:'希望日',resv_time:'希望時間',resv_people:'人数',view_coupon:'クーポン詳細',chat_cast:'キャストとチャット',rv_min:'口コミは200文字以上で入力してください。',rv_ph:'お店の雰囲気、接客、料金、良かった点などを200文字以上で詳しくご記入ください。',forgot:'パスワードを忘れた方',reset_sent:'再設定リンクを発行しました。(メール送信はSMTP設定が必要です。README参照)',reset_done:'パスワードを更新しました。ログインしてください。',new_pw:'新しいパスワード（8文字以上）',set_pw:'設定する',reply_from_store:'店舗からの返信',reply_from_cast:'キャストからの返信',reply_from_site:'Tokyo Nightlife Guideからの返信',reply_ph:'返信を入力...',
   h1:'150cm未満',h2:'150〜159cm',h3:'160〜169cm',h4:'170cm以上',f_lang:'言語',f_style_type:'系統',f_body_style:'スタイル'},
- zh:{people_unit:'位',select_date:'日期',select_time:'时间',select_people:'人数',find_club:'查找店铺',find_girl:'查找公关',reviews:'评价',events:'活动',coupons:'优惠券',blog:'博客',home:'首页',back:'返回',
+ zh:{home_jump:'返回首页',people_unit:'位',select_date:'日期',select_time:'时间',select_people:'人数',find_club:'查找店铺',find_girl:'查找公关',reviews:'评价',events:'活动',coupons:'优惠券',blog:'博客',home:'首页',back:'返回',
   hero1:'探索<em>东京</em>夜生活',hero2:'寻找东京最好的俱乐部、夜总会和夜生活体验',
   where:'您想去哪里?',search:'搜索',area:'区域',genre:'类型',budget:'预算',all:'全部',
   g_cabaret:'夜总会',g_lounge:'酒廊',g_club:'俱乐部',
@@ -601,7 +608,16 @@ function carMove(id, d){ const el = document.getElementById(id); if (!el) return
 /* ---- navigation with history ---- */
 let HIST = [{ name: 'home' }];
 let PAGE = HIST[0];
-function go(name, arg){ PAGE = { name, arg }; HIST.push(PAGE); try { history.pushState({}, ''); } catch(e){} window.scrollTo(0, 0); render(); }
+function go(name, arg){
+  if (name === 'home' && PAGE.name === 'home') { window.scrollTo(0, 0); return; }
+  PAGE = { name, arg }; HIST.push(PAGE);
+  try {
+    const url = new URL(location.href);
+    if (name === 'home') { url.searchParams.delete('store'); url.searchParams.delete('cast'); }
+    history.pushState({}, '', url);
+  } catch(e){}
+  window.scrollTo(0, 0); render();
+}
 window.addEventListener('popstate', () => { HIST.pop(); PAGE = HIST[HIST.length - 1] || { name: 'home' }; window.scrollTo(0, 0); render(); });
 function goBack(){ if (HIST.length > 1) history.back(); else go('home'); }
 const backBtn = () => `<button type="button" class="backlink" onclick="goBack()">${ic('back',15)} ${t('back')}</button>`;
@@ -1235,6 +1251,10 @@ async function authDo(mode){
 async function render(){
   document.body.classList.toggle('has-cta', PAGE.name === 'store' || PAGE.name === 'cast');
   markLang();
+  const homeJump = document.getElementById('home-jump');
+  homeJump.hidden = PAGE.name === 'home';
+  homeJump.innerHTML = `${ic('home',16)} <span>${t('home_jump')}</span>`;
+  document.querySelector('.hdr .logo').setAttribute('aria-label', t('home_jump'));
   const app = document.getElementById('app');
   const p = PAGE;
   const language = LANG;
@@ -1266,6 +1286,7 @@ function setSiteName(){
   const qStore = qs.get('store'), qCast = qs.get('cast');
   if (qStore) PAGE = { name:'store', arg: parseInt(qStore,10) };
   else if (qCast) PAGE = { name:'cast', arg: parseInt(qCast,10) };
+  HIST[0] = PAGE;
   if (rs) { setTimeout(() => resetModal(rs), 600); }
   SETTINGS = await API('/api/settings');
   document.documentElement.lang = LANG;
