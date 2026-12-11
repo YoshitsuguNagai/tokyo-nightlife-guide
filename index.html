@@ -247,11 +247,20 @@ input[type="date"].dt-ph.has-val::before{content:none}
 .tonight-navigation button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .tonight-navigation output{min-width:44px;color:var(--sub);font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
 .store-card-name{display:flex;align-items:center;gap:7px;min-width:0}
-.store-card-logo{width:36px;height:28px;object-fit:contain;object-position:center;border-radius:6px;background:#fff;border:1px solid #eee9df;padding:2px;flex:none}
+/* All venue marks sit on white, including future store registrations. */
+.venue-logo{display:inline-grid;place-items:center;flex:none;width:42px;height:30px;padding:3px;background:#fff;border:1px solid #eae7df;border-radius:6px;overflow:hidden}
+.venue-logo--detail{width:62px;height:54px;padding:5px;border-radius:10px}
+.venue-logo img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+.venue-logo .rio-gold{filter:brightness(.64) saturate(1.2)}
+.venue-logo .binoma-ink{filter:url(#tng-binoma-on-white)}
+.venue-logo-effects{position:absolute;pointer-events:none;width:0;height:0}
 .store-rail .ovl-txt.cr .store-card-name h3,.list-grid .ovl-txt.cr .store-card-name h3{min-width:0;margin:0;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 </style>
 </head>
 <body>
+<svg class="venue-logo-effects" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs>
+  <filter id="tng-binoma-on-white" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 -1 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
+</defs></svg>
 <header class="hdr">
   <button type="button" class="logo notranslate" onclick="go('home')" translate="no"><span aria-hidden="true">◆</span> <span id="sitename">Tokyo Nightlife Guide</span></button>
   <div class="langs notranslate" role="group" aria-label="Language" translate="no">
@@ -682,6 +691,20 @@ const CARD_LOGO_FALLBACKS = {
   11: './assets/venue-logos/muserva.png', // https://www.club-muserva.com/shop/info/
   12: './assets/venue-logos/bijin.png' // https://www.fankura.com/shop/shop_key/20121
 };
+// Official Club RIO gold mark, from https://www.riogroup.jp/guide/guide_rioroppongi.html
+const RIO_LOGO_PREVIOUS = 'https://res.cloudinary.com/srz6mwk3/image/upload/v1790222260/sjwcczzmolawevmspdj2.jpg';
+const BINOMA_LOGO_PREVIOUS = 'https://res.cloudinary.com/srz6mwk3/image/upload/v1791876189/r0yg0whbjcpyahdrp2ue.png';
+function venueLogo(s, detail=false){
+  let src = s.logo || CARD_LOGO_FALLBACKS[s.id] || '';
+  let ink = '';
+  if (Number(s.id)===9 && (!s.logo || s.logo===RIO_LOGO_PREVIOUS)) {
+    src = './assets/venue-logos/rio-gold.png'; ink = 'rio-gold';
+  } else if (Number(s.id)===15 && s.logo===BINOMA_LOGO_PREVIOUS) {
+    src = './assets/venue-logos/binoma-original.png'; ink = 'binoma-ink';
+  }
+  if (!src) return '';
+  return '<span class="venue-logo'+(detail?' venue-logo--detail':'')+'" aria-hidden="true"><img class="'+ink+'" src="'+esc(src)+'" alt="" onerror="this.parentElement.remove()"></span>';
+}
 // Official venue galleries; slot remains overridable by a store's own cover image.
 const CARD_INTERIORS = {
   11: './assets/venue-interiors/muserva-roppongi.webp', // https://www.club-muserva.com/shop/info/
@@ -690,7 +713,6 @@ const CARD_INTERIORS = {
 };
 function storeCardRail(s){
   const cover = s.cover_image || CARD_INTERIORS[s.id] || '';
-  const logo = s.logo || CARD_LOGO_FALLBACKS[s.id] || '';
   const budMax = (s.budget_max && Number(s.budget_max) > 0) ? ('〜¥'+Number(s.budget_max).toLocaleString()) : '〜';
   const tags = (s.foreigner_welcome?`<span class="ltag">${t('fw')}</span>`:'') + (s.credit_card_ok?`<span class="ltag">${t('card_ok')}</span>`:'') + (s.reservation_ok?`<span class="ltag">${t('reserve_ok')}</span>`:'');
   return `<div class="card ovl" onclick="go('store',${s.id})">
@@ -699,7 +721,7 @@ function storeCardRail(s){
     ${s.is_recommended?`<span class="badge ovl-top-badge">VIP</span>`:''}
     <div class="ovl-txt cr">
       <div class="cr-l">
-        <div class="store-card-name">${logo?`<img class="store-card-logo" src="${esc(logo)}" alt="" onerror="this.remove()">`:''}<h3>${esc(L(s,'name'))}</h3></div>
+        <div class="store-card-name">${venueLogo(s)}<h3>${esc(L(s,'name'))}</h3></div>
         <div class="stars" style="margin-top:3px">${stars(s.rating_avg)} <span style="color:#e8e2d0">${s.rating_avg||'-'} (${s.review_count})</span></div>
         <div class="cr-store">${ic('pin',11)} ${s.area?esc(L(s.area,'name')):''}　${ic('clock',11)} ${esc(s.open_hours ? translateDetail(s.open_hours,'hours') : '')}</div>
         <div class="cr-store">${ic('banknote',11)} ¥${(s.budget_min||0).toLocaleString()}${budMax}</div>
@@ -714,7 +736,7 @@ function storeCard(s){
     <div class="ovl-grad"></div>
     ${s.is_recommended?`<span class="badge ovl-top-badge">VIP</span>`:''}
     <div class="ovl-txt">
-      <div style="display:flex;align-items:center;gap:8px">${s.logo?`<img src="${esc(s.logo)}" alt="" style="width:28px;height:28px;object-fit:contain;border-radius:6px;background:rgba(0,0,0,.5);border:1px solid var(--line);padding:2px;flex:none">`:''}<h3 style="min-width:0">${esc(L(s,'name'))}</h3></div>
+      <div style="display:flex;align-items:center;gap:8px">${venueLogo(s)}<h3 style="min-width:0">${esc(L(s,'name'))}</h3></div>
       <div class="stars">${stars(s.rating_avg)} <span style="color:#e8e2d0">${s.rating_avg||'-'} (${s.review_count})</span></div>
       <div class="meta"><span>${ic('pin',12)} ${s.area?esc(L(s.area,'name')):''}</span><span>${ic('clock',12)} ${esc(s.open_hours ? translateDetail(s.open_hours,'hours') : '')}</span></div>
       <div class="meta"><span>${ic('banknote',12)} ¥${(s.budget_min||0).toLocaleString()}${budMax}</span></div>
@@ -1119,11 +1141,11 @@ async function pageStore(id){
   const isFavS = !!(ME && (ME.favorites||[]).some(f => f.target_type==='store' && f.target_id===s.id));
   const hero = photos.length > 1
     ? carousel(photos.map(u => ({ url: u, label: L(s,'name').charAt(0) })), s.hue)
-    : `<div class="detail-hero" style="${imgStyle(photos[0] || s.cover_image, s.hue)}"><div style="display:flex;align-items:center;gap:12px">${s.logo?`<img src="${esc(s.logo)}" alt="" style="width:52px;height:52px;object-fit:contain;border-radius:10px;background:rgba(20,20,22,.75);border:1px solid var(--line);padding:4px">`:''}<div><h1>${esc(L(s,'name'))}</h1>
+    : `<div class="detail-hero" style="${imgStyle(photos[0] || s.cover_image, s.hue)}"><div style="display:flex;align-items:center;gap:12px">${venueLogo(s,true)}<div><h1>${esc(L(s,'name'))}</h1>
       <div class="stars" style="font-size:15px">${stars(s.rating_avg)} ${s.rating_avg} (${s.review_count} ${t('reviews_of')})</div></div></div></div>`;
   return `${hero}
   <div class="wrap" style="padding-bottom:70px">${backBtn()}
-  ${photos.length>1?`<div style="margin-top:16px;display:flex;align-items:center;gap:14px">${s.logo?`<img src="${esc(s.logo)}" alt="" style="width:56px;height:56px;object-fit:contain;border-radius:10px;background:var(--bg3);border:1px solid var(--line);padding:4px">`:''}<div><h1 style="font-family:var(--serif);font-size:28px;font-weight:600">${esc(L(s,'name'))}</h1>
+  ${photos.length>1?`<div style="margin-top:16px;display:flex;align-items:center;gap:14px">${venueLogo(s,true)}<div><h1 style="font-family:var(--serif);font-size:28px;font-weight:600">${esc(L(s,'name'))}</h1>
     <div class="stars" style="font-size:15px">${stars(s.rating_avg)} ${s.rating_avg} (${s.review_count} ${t('reviews_of')})</div></div></div>`:''}
   <div class="meta" style="margin-top:14px"><span>${ic('pin',13)} ${s.area?esc(L(s.area,'name')):''}</span><span>${ic('clock',13)} ${esc(s.open_hours ? translateDetail(s.open_hours,'hours') : '')}</span><span>${ic('banknote',13)} ${esc(detailBudget(s))}</span></div>
   <div style="margin-top:9px">${featTags(s)}${s.reservation_ok?`<span class="tag">${t('reserve_ok')}</span>`:''}</div>
