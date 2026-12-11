@@ -321,7 +321,64 @@ const I = {
   h1:'150cm以下',h2:'150〜159cm',h3:'160〜169cm',h4:'170cm以上',f_lang:'语言',f_style_type:'类型',f_body_style:'身材'},
 };
 let LANG = localStorage.getItem('tng_lang') || 'en';
-const t = k => (I[LANG] && I[LANG][k]) || I.en[k] || k;
+const t = k => I[LANG]?.[k] ?? I.en[k] ?? k;
+// Detail values are stored in Japanese; localize known values without changing stored data.
+const DETAIL_TR = {
+  '月曜日':['Monday','星期一'],'火曜日':['Tuesday','星期二'],'水曜日':['Wednesday','星期三'],
+  '木曜日':['Thursday','星期四'],'金曜日':['Friday','星期五'],'土曜日':['Saturday','星期六'],'日曜日':['Sunday','星期日'],
+  '祝日':['Public holidays','法定节假日'],'祝祭日':['Public holidays','法定节假日'],
+  '不定休':['Irregular closing days','休息日不固定'],'定休日なし':['Open daily','每天营业'],
+  '年中無休':['Open year-round','全年无休'],'無休':['Open daily','每天营业'],
+  '現金':['Cash','现金'],'電子マネー':['Electronic money','电子钱包'],'QR決済':['QR payments','扫码支付'],
+  'その他':['Other payment methods','其他支付方式'],'クレジットカード':['Credit cards','信用卡'],
+  '映画鑑賞':['Watching movies','看电影'],'映画':['Movies','电影'],'音楽鑑賞':['Listening to music','听音乐'],
+  '旅行':['Travel','旅行'],'読書':['Reading','阅读'],'料理':['Cooking','烹饪'],'ゴルフ':['Golf','高尔夫'],
+  '買い物':['Shopping','购物'],'カフェ巡り':['Visiting cafés','探访咖啡馆'],
+  '翌':['Next day ','次日 '],'時':[':00',':00'],
+  '無料':['Free','免费'],'応相談':['Ask the club','请咨询店铺'],
+  '税別':['Tax not included','未含税'],'税込':['Tax included','含税']
+};
+const SHORT_DAYS = {月:'月曜日',火:'火曜日',水:'水曜日',木:'木曜日',金:'金曜日',土:'土曜日',日:'日曜日'};
+const DETAIL_PATTERNS = {
+  closed: /^(?:毎週\s*)?(月曜日|火曜日|水曜日|木曜日|金曜日|土曜日|日曜日|[月火水木金土日]曜?|祝祭日|祝日|不定休|定休日なし|年中無休|無休)$/,
+  split: /\s*[,、，・／/\n]+\s*/,
+  cost: /([\d,]+)\s*円|無料|応相談|税別|税込/g,
+  time: /翌|([０-９\d]{1,2})時(?:([０-９\d]{1,2})分)?/g
+};
+function translateDetail(value, field){
+  const v = String(value ?? '').trim();
+  if (!v) return '—';
+  if (LANG === 'ja') return v;
+  const i = LANG === 'zh' ? 1 : 0;
+  const word = x => Object.hasOwn(DETAIL_TR, x) ? DETAIL_TR[x][i] : x;
+  if (field === 'closed' || field === 'pay' || field === 'hobbies') {
+    return v.split(DETAIL_PATTERNS.split).map(part => {
+      if (field !== 'closed') return word(part);
+      const m = part.match(DETAIL_PATTERNS.closed);
+      if (!m) return part;
+      return word(SHORT_DAYS[m[1].replace(/曜$/, '')] || m[1]);
+    }).join(LANG === 'zh' ? '、' : ', ');
+  }
+  if (field === 'cost') return v.replace(DETAIL_PATTERNS.cost, (m, yen) => yen ? '¥'+yen : word(m));
+  if (field === 'hours') return v.replace(DETAIL_PATTERNS.time, (m, h, min) =>
+    h ? Number(h.normalize('NFKC'))+':'+(min ? min.normalize('NFKC').padStart(2,'0') : '00') : word(m));
+  return v;
+}
+function detailBudget(s){
+  const min = Number(s.budget_min) || 0, max = Number(s.budget_max) || 0;
+  const yen = n => '¥'+n.toLocaleString('en-US');
+  if (min <= 0 && max <= 0) return '—';
+  if (min <= 0) return LANG==='en' ? 'Up to '+yen(max) : LANG==='zh' ? '最高'+yen(max) : '〜'+yen(max);
+  if (max > 0 && max !== min) return yen(min)+(LANG==='ja'?'〜':' – ')+yen(max);
+  if (max > 0) return yen(min);
+  return LANG==='en' ? 'From '+yen(min) : LANG==='zh' ? yen(min)+'起' : yen(min)+'〜';
+}
+function castCount(n){
+  if (LANG === 'en') return n+' '+(n===1 ? 'person' : 'people');
+  return n+(LANG==='zh'?'位':'人');
+}
+
+
 const L = (o, f) => o[f + '_' + LANG] || o[f + '_en'] || o[f + '_ja'] || '';
 /* 言語一元管理: localStorage + <html lang> + ボタン状態。Chrome の自動翻訳は translate="no" で無効化済み */
 function setLang(l){
@@ -485,7 +542,7 @@ function castCard(c){
       <div class="meta"><span>${ic('home',12)} ${esc(c['store_name_'+LANG]||c.store_name_en||'')}</span></div>
     </div>
     <div class="bd">
-      <div>${c.english_ok?`<span class="tag g">${t('eng_ok')}</span>`:''}${c.chinese_ok?`<span class="tag g">${t('zh_ok')}</span>`:''}${c.height?`<span class="tag">${c.height} cm</span>`:''}${c.style_type?`<span class="tag">${esc(c.style_type)}</span>`:''}</div>
+      <div>${c.english_ok?`<span class="tag g">${t('eng_ok')}</span>`:''}${c.chinese_ok?`<span class="tag g">${t('zh_ok')}</span>`:''}${c.height?`<span class="tag">${c.height} cm</span>`:''}${c.style_type?`<span class="tag">${esc(tv('style_type',c.style_type))}</span>`:''}</div>
       <div class="meta" style="margin-top:6px">${esc(L(c,'recommend'))}</div>
     </div></div>`;
 }
@@ -645,10 +702,10 @@ async function pageStore(id){
   <div class="panel" id="p-about">
     <p>${esc(L(s,'desc'))}</p>
     <dl class="kv" style="margin-top:18px">
-      <dt>${t('hours')}</dt><dd>${esc(s.open_hours||'—')}</dd><dt>${t('closed')}</dt><dd>${esc(s.closed_days||'—')}</dd>
-      <dt>${t('price')}</dt><dd>¥${(s.budget_min||0).toLocaleString()}${(s.budget_max&&Number(s.budget_max)>0)?('〜¥'+Number(s.budget_max).toLocaleString()):'〜'}</dd>
-      <dt>${t('charge')}</dt><dd>${esc(s.charge||'—')}</dd><dt>${t('fee')}</dt><dd>${esc(s.service_fee||'—')}</dd>
-      <dt>${t('pay')}</dt><dd>${esc(s.payment_methods||'—')}</dd><dt>${t('cast')}</dt><dd>${(Number(s.cast_count)>0?Number(s.cast_count):s.casts.length)+t('people_unit')}</dd>
+      <dt>${t('hours')}</dt><dd>${esc(translateDetail(s.open_hours,'hours'))}</dd><dt>${t('closed')}</dt><dd>${esc(translateDetail(s.closed_days,'closed'))}</dd>
+      <dt>${t('price')}</dt><dd>${esc(detailBudget(s))}</dd>
+      <dt>${t('charge')}</dt><dd>${esc(translateDetail(s.charge,'cost'))}</dd><dt>${t('fee')}</dt><dd>${esc(translateDetail(s.service_fee,'cost'))}</dd>
+      <dt>${t('pay')}</dt><dd>${esc(translateDetail(s.payment_methods,'pay'))}</dd><dt>${t('cast')}</dt><dd>${castCount(Number(s.cast_count)>0?Number(s.cast_count):s.casts.length)}</dd>
     </dl></div>
   <div class="panel" id="p-girls" style="display:none"><div class="list-grid">${s.casts.map(castCardRail).join('')||`<div class="empty">—</div>`}</div></div>
   <div class="panel" id="p-reviews" style="display:none">
@@ -688,15 +745,15 @@ async function pageCast(id){
     <p>${esc(L(c,'profile'))}</p>
     <dl class="kv" style="margin-top:16px">
       <dt>${t('height')}</dt><dd>${c.height?c.height+' cm':'—'}</dd>
-      ${c.bust?`<dt>${t('f_bust')}</dt><dd>${esc(c.bust)}</dd>`:''}
-      ${c.birthplace?`<dt>${t('f_birthplace')}</dt><dd>${esc(c.birthplace)}</dd>`:''}
-      ${c.style_type?`<dt>${t('f_style')}</dt><dd>${esc(c.style_type)}</dd>`:''}
-      ${c.alcohol?`<dt>${t('f_alcohol')}</dt><dd>${esc(c.alcohol)}</dd>`:''}
-      ${c.skill?`<dt>${t('f_skill')}</dt><dd>${esc(c.skill)}</dd>`:''}
-      ${c.face?`<dt>${t('f_face')}</dt><dd>${esc(c.face)}</dd>`:''}
-      ${c.body_style?`<dt>${t('f_body')}</dt><dd>${esc(c.body_style)}</dd>`:''}
-      ${c.hair?`<dt>${t('f_hair')}</dt><dd>${esc(c.hair)}</dd>`:''}
-      <dt>${t('hobbies')}</dt><dd>${esc(c.hobbies||'—')}</dd>${(c.birth_month>=1&&c.birth_month<=12)?`<dt>${t('birth_month')}</dt><dd>${c.birth_month}${LANG==='ja'?'月':LANG==='zh'?'月':''}</dd>`:''}
+      ${c.bust?`<dt>${t('f_bust')}</dt><dd>${esc(tv('bust',c.bust))}</dd>`:''}
+      ${c.birthplace?`<dt>${t('f_birthplace')}</dt><dd>${esc(tv('birthplace',c.birthplace))}</dd>`:''}
+      ${c.style_type?`<dt>${t('f_style')}</dt><dd>${esc(tv('style_type',c.style_type))}</dd>`:''}
+      ${c.alcohol?`<dt>${t('f_alcohol')}</dt><dd>${esc(tv('alcohol',c.alcohol))}</dd>`:''}
+      ${c.skill?`<dt>${t('f_skill')}</dt><dd>${esc(tv('skill',c.skill))}</dd>`:''}
+      ${c.face?`<dt>${t('f_face')}</dt><dd>${esc(tv('face',c.face))}</dd>`:''}
+      ${c.body_style?`<dt>${t('f_body')}</dt><dd>${esc(tv('body_style',c.body_style))}</dd>`:''}
+      ${c.hair?`<dt>${t('f_hair')}</dt><dd>${esc(tv('hair',c.hair))}</dd>`:''}
+      <dt>${t('hobbies')}</dt><dd>${esc(translateDetail(c.hobbies,'hobbies'))}</dd>${(c.birth_month>=1&&c.birth_month<=12)?`<dt>${t('birth_month')}</dt><dd>${c.birth_month}${LANG==='ja'?'月':LANG==='zh'?'月':''}</dd>`:''}
     </dl>
     <div class="sns-row">
       ${c.sns_instagram?`<a class="btn sm ghost notranslate" href="${esc(c.sns_instagram)}" target="_blank" rel="noopener" translate="no">${ic('instagram',13)} Instagram</a>`:''}
@@ -714,17 +771,20 @@ async function pageCast(id){
 }
 /* ---- キャスト検索 (詳細フィルター) ---- */
 const CAST_TR = {
-  bust:{en:{},zh:{}},
+  bust:{en:{'H以上':'H or above'},zh:{'H以上':'H及以上'}},
   birthplace:{en:{'北海道・東北':'Hokkaido / Tohoku','関東':'Kanto','信越・北陸':'Shinetsu / Hokuriku','東海':'Tokai','関西':'Kansai','中国':'Chugoku','四国':'Shikoku','九州・沖縄':'Kyushu / Okinawa','海外':'Overseas'},zh:{'北海道・東北':'北海道·东北','関東':'关东','信越・北陸':'信越·北陆','東海':'东海','関西':'关西','中国':'中国地区','四国':'四国','九州・沖縄':'九州·冲绳','海外':'海外'}},
-  style_type:{en:{'綺麗':'Beautiful','セクシー':'Sexy','ギャル':'Gal','童顔':'Baby face','ハーフ顔':'Half'},zh:{'綺麗':'漂亮','セクシー':'性感','ギャル':'辣妹','童顔':'童颜','ハーフ顔':'混血颜'}},
+  style_type:{en:{'綺麗':'Beautiful','セクシー':'Sexy','ギャル':'Gal','童顔':'Baby face','ハーフ顔':'Mixed-heritage look'},zh:{'綺麗':'漂亮','セクシー':'性感','ギャル':'辣妹','童顔':'童颜','ハーフ顔':'混血颜'}},
   alcohol:{en:{'強い':'Strong','飲む':'Drinks','飲めない':"Can't drink"},zh:{'強い':'酒量好','飲む':'会喝','飲めない':'不能喝'}},
   skill:{en:{'話し上手':'Good talker','聞き上手':'Good listener','盛り上げ上手':'Lively','接待上手':'Great host','ゴルフ':'Golf'},zh:{'話し上手':'健谈','聞き上手':'善于倾听','盛り上げ上手':'活跃气氛','接待上手':'待客周到','ゴルフ':'高尔夫'}},
-  face:{en:{'綺麗系':'Beautiful','可愛い系':'Cute','クール系':'Cool','癒やし系':'Healing','ハーフ系':'Half'},zh:{'綺麗系':'漂亮系','可愛い系':'可爱系','クール系':'冷酷系','癒やし系':'治愈系','ハーフ系':'混血系'}},
+  face:{en:{'綺麗系':'Beautiful','可愛い系':'Cute','クール系':'Cool','癒やし系':'Healing','ハーフ系':'Mixed-heritage look'},zh:{'綺麗系':'漂亮系','可愛い系':'可爱系','クール系':'冷酷系','癒やし系':'治愈系','ハーフ系':'混血系'}},
   body_style:{en:{'スレンダー':'Slender','普通':'Average','グラマー':'Glamorous','ややぽっちゃり':'Curvy','モデル体型':'Model'},zh:{'スレンダー':'苗条','普通':'普通','グラマー':'丰满','ややぽっちゃり':'微丰满','モデル体型':'模特身材'}},
   hair:{en:{'ショート':'Short','ミディアム':'Medium','ロング':'Long'},zh:{'ショート':'短发','ミディアム':'中长发','ロング':'长发'}},
   langs:{en:{'日本語':'Japanese','英語':'English','中国語':'Chinese'},zh:{'日本語':'日语','英語':'英语','中国語':'中文'}}
 };
-const tv = (key, v) => (CAST_TR[key] && CAST_TR[key][LANG] && CAST_TR[key][LANG][v]) || v;
+const tv = (key, v) => {
+  const labels = CAST_TR[key]?.[LANG];
+  return labels && Object.hasOwn(labels, v) ? labels[v] : v;
+};
 const CAST_OPTS = {
   bust: ['B','C','D','E','F','G','H以上'],
   birthplace: ['北海道・東北','関東','信越・北陸','東海','関西','中国','四国','九州・沖縄','海外'],
