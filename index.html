@@ -223,6 +223,12 @@ input[type="date"].dt-ph.has-val::before{content:none}
 .scene-links a{display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:var(--gold);text-decoration:underline;text-underline-offset:4px}
 .scene-links a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(max-width:600px){.scene-grid{grid-template-columns:1fr}}
+.scene-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin:16px 0;background:var(--bg3);border:1px solid var(--line);border-radius:12px}
+.scene-tab{min-width:0;min-height:44px;padding:5px 3px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--sub);font:600 clamp(11px,2.9vw,14px)/1.3 var(--sans);cursor:pointer;overflow-wrap:break-word}
+.scene-tab[aria-selected="true"]{border-color:var(--gold);background:var(--gold);color:#15110a}
+.scene-tab:focus-visible,.scene-panel:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.scene-panel[hidden]{display:none}
+.scene-empty{margin:0;padding:20px 14px;text-align:center;border:1px solid var(--line);border-radius:12px;color:var(--sub);font-size:13px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -760,6 +766,39 @@ const SCENE_COPY = {
   en:{title:'Choose by Occasion',room:'An Evening in a Private Room',intro:'Explore Roppongi venues with private rooms for an evening with your guests.',note:'Confirm room capacity, availability and any private-room fees with the venue before booking.',image:'Venue interior',details:'Venue Details',gallery:'Official Room Photos'},
   zh:{title:'按场景挑选',room:'在私密包间度过一晚',intro:'与重要宾客共享夜晚，看看六本木设有包间的店铺。',note:'预订前请向店铺确认包间人数上限、空位及包间费用。',image:'店内实景',details:'店铺详情',gallery:'官方包间照片'}
 };
+const SCENE_TABS = ['rooms','celebrations','birthdays'];
+let sceneTab = SCENE_TABS[0];
+const SCENE_TAB_COPY = {
+  ja:{tabs:['個室','お祝い','キャスト誕生日'],intro:['','お客様の誕生日や記念日に、お店で楽しめるお祝い演出。','お店で開催されるキャストのバースデーイベント。'],pending:'掲載準備中',noRooms:'掲載中の個室情報はありません。'},
+  en:{tabs:['Private Rooms','Celebrations','Cast Birthdays'],intro:['','Venue offerings for guest birthdays and anniversaries.','Birthday events hosted by venues for their cast.'],pending:'Coming soon',noRooms:'No private room listings yet.'},
+  zh:{tabs:['包间','庆祝','公关生日'],intro:['','为客人生日或纪念日准备的店内庆祝安排。','店铺举办的公关生日活动。'],pending:'即将上线',noRooms:'暂无包间信息。'}
+};
+function selectSceneTab(key, focus = false){
+  const feature = document.getElementById('scene-title')?.closest('.scene-feature');
+  if (!feature || !SCENE_TABS.includes(key)) return;
+  sceneTab = key;
+  for (const k of SCENE_TABS) {
+    const active = k === key;
+    const btn = document.getElementById('scene-tab-'+k);
+    const panel = document.getElementById('scene-panel-'+k);
+    btn.setAttribute('aria-selected', String(active));
+    btn.tabIndex = active ? 0 : -1;
+    panel.hidden = !active;
+    if (active && focus) btn.focus();
+  }
+}
+function sceneTabKey(event){
+  const key = event.target.dataset.sceneTab;
+  if (!SCENE_TABS.includes(key)) return;
+  let i = SCENE_TABS.indexOf(key);
+  if (event.key === 'ArrowRight') i = (i+1) % SCENE_TABS.length;
+  else if (event.key === 'ArrowLeft') i = (i+SCENE_TABS.length-1) % SCENE_TABS.length;
+  else if (event.key === 'Home') i = 0;
+  else if (event.key === 'End') i = SCENE_TABS.length-1;
+  else return;
+  event.preventDefault();
+  selectSceneTab(SCENE_TABS[i], true);
+}
 function homePrivateRooms(stores){
   const ui = SCENE_COPY[LANG] || SCENE_COPY.en;
   const cards = SCENE_VENUES.map(v => {
@@ -774,13 +813,18 @@ function homePrivateRooms(stores){
         <a href="${esc(v.source)}" target="_blank" rel="noopener noreferrer">${ui.gallery} ↗</a>
       </div></div></article>`;
   }).filter(Boolean);
-  if (!cards.length) return '';
+  const tabCopy = SCENE_TAB_COPY[LANG] || SCENE_TAB_COPY.en;
+  const tabs = SCENE_TABS.map((key,i) => `<button type="button" role="tab" id="scene-tab-${key}" class="scene-tab" data-scene-tab="${key}" aria-controls="scene-panel-${key}" aria-selected="${sceneTab === key}" tabindex="${sceneTab === key ? 0 : -1}" onclick="selectSceneTab(this.dataset.sceneTab)">${tabCopy.tabs[i]}</button>`).join('');
+  const roomContent = cards.length ? `<p class="scene-intro">${ui.intro}</p>
+    <div class="scene-grid">${cards.join('')}</div><p class="scene-note">${ui.note}</p>` : `<p class="scene-empty">${tabCopy.noRooms}</p>`;
+  const panels = SCENE_TABS.map((key,i) => `<div role="tabpanel" class="scene-panel" id="scene-panel-${key}" aria-labelledby="scene-tab-${key}" tabindex="0"${sceneTab === key ? '' : ' hidden'}>
+    ${i === 0 ? roomContent : `<p class="scene-intro">${tabCopy.intro[i]}</p><p class="scene-empty">${tabCopy.pending}</p>`}
+  </div>`).join('');
   return `<section class="sec scene-feature" aria-labelledby="scene-title">
     <p class="scene-eyebrow">TNG Selection · Roppongi</p>
     <h2 id="scene-title"><em>◆</em>${ui.title}</h2>
-    <h3>${ui.room}</h3><p class="scene-intro">${ui.intro}</p>
-    <div class="scene-grid">${cards.join('')}</div>
-    <p class="scene-note">${ui.note}</p>
+    <div class="scene-tabs" role="tablist" aria-labelledby="scene-title" onkeydown="sceneTabKey(event)">${tabs}</div>
+    ${panels}
   </section>`;
 }
 
