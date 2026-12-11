@@ -230,7 +230,22 @@ input[type="date"].dt-ph.has-val::before{content:none}
 .scene-panel[hidden]{display:none}
 .scene-empty{margin:0;padding:20px 14px;text-align:center;border:1px solid var(--line);border-radius:12px;color:var(--sub);font-size:13px;line-height:1.6}
 .event-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.event-card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.event-hero>img{z-index:0}
-#tonight-events .empty{grid-column:1/-1}#tonight-events .event-card:only-child{grid-column:1/-1;max-width:560px}
+.tonight-track{display:grid;gap:12px;margin-top:14px}
+.tonight-track.multi{grid-auto-flow:column;grid-auto-columns:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.tonight-track.multi::-webkit-scrollbar{display:none}
+.tonight-card{min-width:0;scroll-snap-align:start}
+.tonight-card:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.tonight-card figure{aspect-ratio:16/10;max-height:370px;overflow:hidden;display:grid;place-items:center;color:var(--gold)}
+.tonight-card figure img.event-photo{position:static;display:block;width:100%;height:100%;object-fit:cover}
+.tonight-card h3{margin:0 0 6px;font-size:clamp(16px,3.8vw,23px)}
+.tonight-card .meta{gap:4px 12px;line-height:1.55}
+.tonight-card .meta span{display:inline-flex;align-items:center;gap:4px;white-space:normal}
+#tonight-events .scene-empty{margin-top:14px}
+.tonight-navigation{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:12px}
+.tonight-navigation button{min-width:44px;min-height:44px;border-radius:9px;background:var(--bg3);border:1px solid var(--line);color:var(--gold);font:500 22px var(--sans);cursor:pointer}
+.tonight-navigation button[aria-disabled="true"]{opacity:.35;cursor:default}
+.tonight-navigation button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tonight-navigation output{min-width:44px;color:var(--sub);font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -874,6 +889,50 @@ function homePrivateRooms(stores, birthdays = []){
   </section>`;
 }
 
+const TONIGHT_NAV = {
+  ja:{prev:'前のイベント',next:'次のイベント'},
+  en:{prev:'Previous event',next:'Next event'},
+  zh:{prev:'上一个活动',next:'下一个活动'}
+};
+function tonightHomeCard(e){
+  const id=Number(e.id);
+  const venue=e['store_name_'+LANG]||e.store_name_en||e.store_name_ja;
+  return `<article class="card scene-card tonight-card" role="link" tabindex="0" onclick="go('event',${id})" onkeydown="if(event.key==='Enter'){event.preventDefault();this.click();}">
+    <figure style="background:${grad(Number(e.hue)||45)}">${eventImage(e.image) || ic('calendar',37)}</figure>
+    <div class="scene-copy">
+      <h3>${esc(eventLocal(e,'title'))}</h3>
+      <div class="meta"><span>${ic('home',13)} ${esc(venue)}</span><span>${ic('calendar',13)} ${esc(eventSchedule(e))}</span></div>
+    </div>
+  </article>`;
+}
+function tonightPosition(track){
+  const x=track.getBoundingClientRect().left;
+  return Array.from(track.children).reduce((best,slide,i,all)=>
+    Math.abs(slide.getBoundingClientRect().left-x)<Math.abs(all[best].getBoundingClientRect().left-x)?i:best,0);
+}
+function updateTonightNav(track){
+  const section=track.closest('#tonight-events');
+  const count=track.children.length, index=tonightPosition(track);
+  section.querySelector('output').value=`${index+1} / ${count}`;
+  section.querySelector('[data-tonight-prev]').setAttribute('aria-disabled',String(index===0));
+  section.querySelector('[data-tonight-next]').setAttribute('aria-disabled',String(index===count-1));
+}
+function moveTonightSlide(button,step){
+  if(button.getAttribute('aria-disabled')==='true')return;
+  const track=button.closest('#tonight-events').querySelector('.tonight-track');
+  const i=Math.max(0,Math.min(track.children.length-1,tonightPosition(track)+step));
+  const left=track.children[i].getBoundingClientRect().left-track.getBoundingClientRect().left+track.scrollLeft;
+  track.scrollTo({left,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
+function homeTonight(events){
+  const list=withRioSurvey(events), multiple=list.length>1, nav=TONIGHT_NAV[LANG]||TONIGHT_NAV.en;
+  return `<section class="sec scene-feature" id="tonight-events" aria-labelledby="tonight-title">
+    <h2 id="tonight-title"><em>◆</em>${t('tonight')}</h2>
+    ${list.length?`<div id="tonight-track" class="tonight-track${multiple?' multi':''}"${multiple?' onscroll="updateTonightNav(this)"':''}>${list.map(tonightHomeCard).join('')}</div>`:`<p class="scene-empty">${eventWords().empty}</p>`}
+    ${multiple?`<div class="tonight-navigation"><button type="button" data-tonight-prev aria-controls="tonight-track" aria-label="${nav.prev}" aria-disabled="true" onclick="moveTonightSlide(this,-1)">‹</button><output aria-live="polite">1 / ${list.length}</output><button type="button" data-tonight-next aria-controls="tonight-track" aria-label="${nav.next}" aria-disabled="false" onclick="moveTonightSlide(this,1)">›</button></div>`:''}
+  </section>`;
+}
+
 async function pageHome(){
   const [areas, stores, casts, events, birthdays, reviews, blogs, summary] = await Promise.all([
     API('/api/areas'), API('/api/stores'), API('/api/casts?popular=1'),
@@ -891,7 +950,7 @@ async function pageHome(){
   </div>
   <section class="sec"><h2><em>◆</em>${t('rec_clubs')}</h2><div class="store-rail">${stores.filter(s => Number(s.is_recommended) === 1).slice(0,8).map(storeCardRail).join('')||`<div class="empty">—</div>`}</div><div class="rail-more"><a class="backlink" onclick="go('stores')">${t('view_list')}</a></div></section>
   <section class="sec"><h2><em>◆</em>${t('pop_girls')}</h2><div class="cast-rail">${casts.slice(0,8).map(castCardRail).join('')||`<div class="empty">—</div>`}</div><div class="rail-more"><a class="backlink" onclick="go('casts')">${t('view_list_casts')}</a></div></section>
-  <section class="sec" id="tonight-events"><h2><em>◆</em>${t('tonight')}</h2><span class="more" onclick="go('events')">${t('view')} →</span><div class="grid">${withRioSurvey(events).slice(0,4).map(eventCard).join('')||`<div class="empty">${eventWords().empty}</div>`}</div></section>
+  ${homeTonight(events)}
   ${homePrivateRooms(stores,Array.isArray(birthdays)?birthdays:[])}
   <section class="sec" id="latest-reviews"><h2><em>◆</em>${t('latest_rev')}</h2><div style="display:flex;align-items:baseline;gap:12px;margin-top:10px"><span class="big-rating">${summary.avg}</span><span class="stars" style="font-size:20px">${stars(summary.avg)}</span><span style="color:var(--sub)">(${summary.cnt})</span></div>
     <div style="margin-top:12px">${reviews.slice(0,3).map(reviewCard).join('')||`<div class="empty">—</div>`}
