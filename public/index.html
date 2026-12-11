@@ -682,12 +682,19 @@ const CARD_LOGO_FALLBACKS = {
   11: './assets/venue-logos/muserva.png', // https://www.club-muserva.com/shop/info/
   12: './assets/venue-logos/bijin.png' // https://www.fankura.com/shop/shop_key/20121
 };
+// Official venue galleries; slot remains overridable by a store's own cover image.
+const CARD_INTERIORS = {
+  11: './assets/venue-interiors/muserva-roppongi.webp', // https://www.club-muserva.com/shop/info/
+  12: './assets/venue-interiors/bijin-chaya-roppongi.webp', // https://www.bijin-chaya-roppongi.com/shop/info/
+  13: './assets/venue-interiors/zoo-tokyo.webp' // https://www.zoo-tokyo.com/shop/info/
+};
 function storeCardRail(s){
+  const cover = s.cover_image || CARD_INTERIORS[s.id] || '';
   const logo = s.logo || CARD_LOGO_FALLBACKS[s.id] || '';
   const budMax = (s.budget_max && Number(s.budget_max) > 0) ? ('〜¥'+Number(s.budget_max).toLocaleString()) : '〜';
   const tags = (s.foreigner_welcome?`<span class="ltag">${t('fw')}</span>`:'') + (s.credit_card_ok?`<span class="ltag">${t('card_ok')}</span>`:'') + (s.reservation_ok?`<span class="ltag">${t('reserve_ok')}</span>`:'');
   return `<div class="card ovl" onclick="go('store',${s.id})">
-    <div class="ph" style="${imgStyle(s.cover_image, s.hue)}">${s.cover_image?'':esc(L(s,'name')).charAt(0)}</div>
+    <div class="ph" style="${imgStyle(cover, s.hue)}">${cover?'':esc(L(s,'name')).charAt(0)}</div>
     <div class="ovl-grad"></div>
     ${s.is_recommended?`<span class="badge ovl-top-badge">VIP</span>`:''}
     <div class="ovl-txt cr">
@@ -1086,14 +1093,33 @@ function mapBlock(s){
   return `${embedQ?`<iframe class="map-frame" loading="lazy" src="https://maps.google.com/maps?q=${embedQ}&output=embed"></iframe>`:''}
     <div class="sns-row"><a class="btn sm ghost notranslate" href="${esc(openUrl)}" target="_blank" rel="noopener" translate="no">${ic('pin',14)} Google Maps</a></div>`;
 }
+
+// Verified photos from the venue's own site supplement incomplete registered galleries.
+const STORE_PHOTO_DEFAULTS = {
+  8: ['./assets/venue-interiors/gallery-8-1.webp'], // https://liric-tokyo-roppongi.jp/
+  11: [CARD_INTERIORS[11], './assets/venue-interiors/gallery-11-2.webp', './assets/venue-interiors/gallery-11-3.webp'],
+  12: [CARD_INTERIORS[12], './assets/venue-interiors/gallery-12-2.webp', './assets/venue-interiors/gallery-12-3.webp'],
+  13: [CARD_INTERIORS[13], './assets/venue-interiors/gallery-13-2.webp', './assets/venue-interiors/gallery-13-3.webp']
+};
+const STORE_PHOTO_LEADS = {"6": "https://res.cloudinary.com/srz6mwk3/image/upload/v1790088300/bllpcfccxtntgvhsw1qi.jpg", "7": "https://res.cloudinary.com/srz6mwk3/image/upload/v1790131856/azst20gihvcb3qysfwmx.png", "9": "https://res.cloudinary.com/srz6mwk3/image/upload/v1790222168/sktfh3dehpbadx8jz89r.jpg", "10": "https://res.cloudinary.com/srz6mwk3/image/upload/v1791894920/ug2bnvs3h661dross7on.webp", "14": "https://res.cloudinary.com/srz6mwk3/image/upload/v1791260610/ulyxf61dtvl2ha00n6oa.jpg", "15": "https://res.cloudinary.com/srz6mwk3/image/upload/v1791876179/aoxow6w9slwhstgdfvmj.jpg"};
+function storeInteriorPhotos(s){
+  let photos=[];
+  try { const list=JSON.parse(s.images || '[]'); if (Array.isArray(list)) photos=list; } catch {}
+  const gallery=[...new Set(photos.filter(p=>typeof p==='string' && p && p!==s.logo))];
+  const featured=STORE_PHOTO_LEADS[s.id];
+  const ordered=featured && gallery.includes(featured) ? [featured,...gallery.filter(p=>p!==featured)] : gallery;
+  const defaults=STORE_PHOTO_DEFAULTS[s.id] || [];
+  if (!ordered.length && defaults.length) return defaults;
+  return [...new Set([...ordered,...(ordered.length<2?defaults:[]),...(s.cover_image && s.cover_image!==s.logo?[s.cover_image]:[])])];
+}
 async function pageStore(id){
   const s = await API('/api/stores/' + id);
   if (s.error) return `<div class="wrap">${backBtn()}<div class="empty">—</div></div>`;
-  const photos = photoArr(s.images, s.cover_image);
+  const photos = storeInteriorPhotos(s);
   const isFavS = !!(ME && (ME.favorites||[]).some(f => f.target_type==='store' && f.target_id===s.id));
   const hero = photos.length > 1
     ? carousel(photos.map(u => ({ url: u, label: L(s,'name').charAt(0) })), s.hue)
-    : `<div class="detail-hero" style="${imgStyle(s.cover_image, s.hue)}"><div style="display:flex;align-items:center;gap:12px">${s.logo?`<img src="${esc(s.logo)}" alt="" style="width:52px;height:52px;object-fit:contain;border-radius:10px;background:rgba(20,20,22,.75);border:1px solid var(--line);padding:4px">`:''}<div><h1>${esc(L(s,'name'))}</h1>
+    : `<div class="detail-hero" style="${imgStyle(photos[0] || s.cover_image, s.hue)}"><div style="display:flex;align-items:center;gap:12px">${s.logo?`<img src="${esc(s.logo)}" alt="" style="width:52px;height:52px;object-fit:contain;border-radius:10px;background:rgba(20,20,22,.75);border:1px solid var(--line);padding:4px">`:''}<div><h1>${esc(L(s,'name'))}</h1>
       <div class="stars" style="font-size:15px">${stars(s.rating_avg)} ${s.rating_avg} (${s.review_count} ${t('reviews_of')})</div></div></div></div>`;
   return `${hero}
   <div class="wrap" style="padding-bottom:70px">${backBtn()}
