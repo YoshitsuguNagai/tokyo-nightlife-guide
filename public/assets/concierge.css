@@ -1,0 +1,19 @@
+.tng-contact{margin:0;background:#0e0e10;color:#f5efe5;font:16px/1.75 system-ui,sans-serif;color-scheme:dark}
+.tng-contact *{box-sizing:border-box}
+.tng-contact header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px max(18px,calc((100vw - 850px)/2));border-bottom:1px solid #332e24}
+.tng-contact a{color:#e8c763}
+.tng-contact .brand{font-size:16px;letter-spacing:.08em;text-decoration:none;font-weight:700}
+.tng-contact nav{display:flex;gap:4px;align-items:center}
+.tng-contact nav a{padding:8px 10px;border-radius:8px;text-decoration:none;font-weight:650;font-size:14px}
+.tng-contact nav [aria-current]{background:#d3ad3d;color:#16120a}
+.tng-contact main{max-width:850px;margin:auto;padding:38px 20px 60px}
+.tng-contact .eyebrow{color:#e1ba52;letter-spacing:.18em;font-size:12px;margin:0 0 10px}
+.tng-contact h1{font-size:clamp(29px,5vw,47px);line-height:1.22;margin:0 0 16px}
+.tng-contact section{border:1px solid #3a3428;border-radius:15px;background:#19181a;margin-top:24px;padding:20px}
+.tng-contact h2{font-size:19px;margin:0 0 8px}.tng-contact p,.tng-contact ul{margin:8px 0}
+.tng-contact .small{color:#c5bdb0;font-size:14px}
+.tng-contact .channel{display:flex;flex-direction:column;gap:5px;margin-top:10px;padding:12px 14px;border-radius:9px;border:1px solid #5e502a;overflow-wrap:anywhere}
+.tng-contact a.channel{text-decoration:none;color:#f1d783;font-weight:700;background:#262117}
+.tng-contact .channel img{display:block;width:160px;height:160px;object-fit:contain;background:white}
+.tng-contact a:focus-visible,.tng-invite:focus-visible{outline:2px solid #e8c763;outline-offset:4px}
+.tng-invite[hidden]{display:none!important}.tng-invite:not([hidden]){display:inline-flex;justify-content:center;align-items:center;margin-top:14px;color:#edce74;border:1px solid #947e45;background:#211c12;border-radius:9px;padding:10px 16px;font:600 14px/1.45 system-ui,sans-serif;text-decoration:none}

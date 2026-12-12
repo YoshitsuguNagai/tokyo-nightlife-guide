@@ -1,0 +1,65 @@
+(() => {
+'use strict';
+const wording = {
+ ja:{title:'TNGコンシェルジュへのご相談',cta:'TNGに相談する',lead:'六本木のお店選び、VIP個室、接待やお祝いでのご来店について、店舗ではなくTNGへ直接ご相談いただく窓口です。',ways:'お問い合わせ方法',wait:'現在、お問い合わせ先を準備しています。このページからはまだ送信できません。',info:'ご相談の際にお知らせいただきたいこと',list:['ご希望の日時（日本時間）・人数','ご予算・VIP席や個室のご希望','ご利用目的・ご希望の言語'],note:'ご相談だけでは予約は確定しません。パスポート番号やカード情報は送らないでください。',mail:'メールで相談する',wa:'WhatsAppで相談する',wechat:'WeChat（微信）で相談する',line:'LINEで相談する',qr:'TNGのWeChat連絡先QRコード',subject:'TNGへの来店相談'},
+ en:{title:'Contact the TNG Concierge',cta:'Contact TNG',lead:'Contact TNG directly, not the venue, for guidance on Roppongi nightlife, VIP private rooms, business entertaining or a special occasion.',ways:'How to contact us',wait:'We’re setting up our contact channels. This page does not accept messages yet.',info:'What to include in your inquiry',list:['Preferred date and time (Japan time) and number of guests','Budget and whether you prefer VIP seating or a private room','Occasion and preferred language'],note:'An inquiry is not a confirmed reservation. Please don’t send passport numbers or payment card details.',mail:'Email TNG',wa:'Chat on WhatsApp',wechat:'Contact us on WeChat',line:'Chat on LINE',qr:'TNG contact QR code for WeChat',subject:'TNG concierge inquiry'},
+ zh:{title:'联系 TNG 礼宾团队',cta:'咨询 TNG',lead:'如需了解六本木夜生活场所、VIP 包厢、商务招待或庆祝安排，请直接咨询 TNG 礼宾团队，无需联系店家。',ways:'联系方式',wait:'目前正在准备联系方式，暂时无法通过此页面发送消息。',info:'咨询时请提供',list:['希望到访的日期和时间（日本时间）及人数','预算，以及是否希望安排 VIP 座位或独立包厢','到访目的及希望使用的语言'],note:'提交咨询不代表预订已确认。请勿发送护照号码或银行卡信息。',mail:'通过电子邮件咨询',wa:'通过 WhatsApp 咨询',wechat:'通过微信咨询',line:'通过 LINE 咨询',qr:'TNG 微信联系二维码',subject:'TNG 礼宾咨询'}
+};
+const getLang = raw => /^(zh)(-|$)/i.test(raw || '') ? 'zh' : ['ja','en'].includes(raw) ? raw : 'ja';
+const safeLink = (raw, hosts) => {
+ try {const u = new URL(raw); return u.protocol==='https:' && hosts.includes(u.hostname) && !u.port && !u.username && !u.password && u.pathname!=='/' ? u.href : ''; } catch {return '';}
+};
+function configured(raw) {
+ const c=raw || {};
+ return {
+  email:typeof c.email==='string' && /^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(c.email) ? c.email : '',
+  whatsapp:safeLink(c.whatsapp,['wa.me','api.whatsapp.com']),
+  line:safeLink(c.line,['lin.ee','line.me']),
+  wechatId:typeof c.wechatId==='string' && /^[a-z0-9_-]{6,20}$/i.test(c.wechatId) ? c.wechatId : '',
+  wechatQr:typeof c.wechatQr==='string' && /^\/assets\/contact\/wechat-[a-z0-9-]+\.(png|webp|jpg)$/.test(c.wechatQr) ? c.wechatQr : ''
+ };
+}
+const page = document.getElementById('contactTitle');
+if (page) {
+ const lang=getLang(new URLSearchParams(location.search).get('lang'));
+ const w=wording[lang]; document.documentElement.lang=lang==='zh'?'zh-Hans':lang;
+ document.title=w.title+' | Tokyo Nightlife Guide';
+ const labels={contactTitle:'title',contactLead:'lead',contactWays:'ways',contactStatus:'wait',contactInfo:'info',contactNote:'note'};
+ for(const [id,k] of Object.entries(labels))document.getElementById(id).textContent=w[k];
+ document.getElementById('contactHome').href='/?lang='+lang;
+ document.querySelector('[data-contact-lang="'+lang+'"]').setAttribute('aria-current','page');
+ document.getElementById('contactList').replaceChildren(...w.list.map(t=>Object.assign(document.createElement('li'),{textContent:t})));
+}
+fetch('/assets/concierge-channels.json',{cache:'no-cache'})
+ .then(r=>r.ok?r.json():{}).then(configured).then(c=>{
+ if(!Object.values(c).some(Boolean))return;
+ if (page) {
+  const w=wording[getLang(document.documentElement.lang)];
+  const list=document.getElementById('contactChannels');
+  const link=(label,href)=>{if(href){const a=document.createElement('a');a.className='channel';a.textContent=label;a.href=href;list.append(a);}};
+  link(w.mail,c.email?'mailto:'+c.email+'?subject='+encodeURIComponent(w.subject):'');
+  link(w.wa,c.whatsapp);
+  if(c.wechatId||c.wechatQr){
+   const box=document.createElement('div');box.className='channel';
+   box.append(Object.assign(document.createElement('strong'),{textContent:w.wechat}));
+   if(c.wechatId)box.append('WeChat ID: '+c.wechatId);
+   if(c.wechatQr)box.append(Object.assign(document.createElement('img'),{src:c.wechatQr,alt:w.qr,width:160,height:160}));
+   list.append(box);
+  }
+  link(w.line,c.line);
+  document.getElementById('contactStatus').hidden=true;
+ }
+ const update=()=>{
+  const l=getLang(document.documentElement.lang);
+  document.querySelectorAll('a[data-tng-invite]').forEach(a=>{
+   a.href='/contact.html?lang='+l;
+   a.textContent=wording[l].cta;
+   a.hidden=false;
+  });
+ };
+ update();
+ const observer=new MutationObserver(update);
+ observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ const app=document.getElementById('app'); if(app)observer.observe(app,{childList:true});
+ }).catch(()=>{});
+})();

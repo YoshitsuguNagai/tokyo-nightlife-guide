@@ -260,6 +260,7 @@ input[type="date"].dt-ph.has-val::before{content:none}
 .store-rail .ovl-txt.cr .store-card-name h3,.list-grid .ovl-txt.cr .store-card-name h3{min-width:0;margin:0;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 </style>
 <link rel="sitemap" type="application/xml" href="https://tokyo-nightlife-guide.onrender.com/guides-sitemap.xml">
+<link rel="stylesheet" href="/assets/concierge.css"><script src="/assets/concierge.js" defer></script>
 </head>
 <body>
 <svg class="venue-logo-effects" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -275,7 +276,7 @@ input[type="date"].dt-ph.has-val::before{content:none}
   <button type="button" class="home-jump" id="home-jump" onclick="go('home')" hidden></button>
 </header>
 <main id="app"></main>
-<footer>◆ <span class="logo notranslate" id="f_sitename" translate="no">Tokyo Nightlife Guide</span><br><br>Discover the best clubs &amp; nightlife experiences in Tokyo.</footer>
+<footer>◆ <span class="logo notranslate" id="f_sitename" translate="no">Tokyo Nightlife Guide</span><br><br>Discover the best clubs &amp; nightlife experiences in Tokyo.<br><a class="tng-invite" data-tng-invite hidden></a></footer>
 <nav class="footer-nav" id="fnav"></nav>
 <script>
 /* ================= inline SVG icons (統一デザイン) ================= */
@@ -984,7 +985,7 @@ async function pageHome(){
   const [areas, stores, casts, events, birthdays, reviews, blogs, summary] = await Promise.all([
     API('/api/areas'), API('/api/stores'), API('/api/casts?popular=1'),
     API('/api/events?when=today'), API('/api/events?when=upcoming&category=birthday'), API('/api/reviews'), API('/api/blogs'), API('/api/reviews/summary')]);
-  return `<section class="hero"><h1>${t('hero1')}</h1><p>${t('hero2')}</p><div class="rule"></div></section>
+  return `<section class="hero"><h1>${t('hero1')}</h1><p>${t('hero2')}</p><a class="tng-invite" data-tng-invite hidden></a><div class="rule"></div></section>
   <div class="wrap"><div class="searchbox">
     <input type="text" id="sq" placeholder="${t('where')}" onkeydown="if(event.key==='Enter')doSearch('sq','sa','sg','sb')">
     <div class="filters">
