@@ -445,21 +445,15 @@ app.post('/api/admin/:table', auth, staffOnly, (req, res) => {
   const tbl = req.params.table, u = req.user;
   if (tbl === 'users' && u.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
   if (tbl === 'settings' && u.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
-  if (tbl === 'users') { // 初期パスワード設定 or 招待リンク発行
+  if (tbl === 'users') { // 初期パスワード設定（招待リンクは停止中）
     const b = req.body;
     if (!b.email) return res.status(400).json({ error: 'email required' });
+    const pw = String(b.password || '');
+    if (pw.length < 8) return res.status(400).json({ error: '招待リンクは停止中です。8文字以上の初期パスワードを入力してください。' });
     try {
-      const hasPw = b.password && String(b.password).length >= 8;
-      const pw = hasPw ? String(b.password) : crypto.randomBytes(9).toString('hex');
       const r = db.prepare('INSERT INTO users (name,email,password_hash,country,language,role,store_id,cast_id) VALUES (?,?,?,?,?,?,?,?)')
         .run(clean(b.name), clean(b.email).toLowerCase(), hashPassword(pw), clean(b.country || ''), clean(b.language || 'ja'), clean(b.role || 'user'), int(b.store_id) || null, int(b.cast_id) || null);
-      let invite = null;
-      if (!hasPw) {
-        const t = crypto.randomBytes(24).toString('hex');
-        db.prepare('INSERT INTO password_resets (token,email,expires) VALUES (?,?,?)').run(t, clean(b.email).toLowerCase(), Date.now() + 7*24*3600*1000);
-        invite = '/?reset=' + t;
-      }
-      return res.json({ id: r.lastInsertRowid, invite });
+      return res.json({ id: r.lastInsertRowid });
     } catch (e) { return res.status(400).json({ error: 'email already registered' }); }
   }
   if (u.role === 'cast' && tbl !== 'casts') return res.status(403).json({ error: 'forbidden' });
@@ -516,25 +510,10 @@ app.post('/api/admin/messages/:id/reply', auth, staffOnly, async (req, res) => {
   res.json({ ok: true });
 });
 
-/* パスワードリセット (メール→再設定リンク→新PW) */
-db.exec(`CREATE TABLE IF NOT EXISTS password_resets (token TEXT PRIMARY KEY, email TEXT, expires INTEGER, used INTEGER DEFAULT 0)`);
-app.post('/api/auth/forgot', (req, res) => {
-  const email = clean(req.body.email).toLowerCase();
-  const u = db.prepare('SELECT id FROM users WHERE email=?').get(email);
-  if (!u) return res.json({ ok: true }); // 存在可否を外部に漏らさない
-  const t = crypto.randomBytes(24).toString('hex');
-  db.prepare('INSERT INTO password_resets (token,email,expires) VALUES (?,?,?)').run(t, email, Date.now() + 24*3600*1000);
-  // 本来はSMTPでメール送信。未設定の開発段階ではリンクを返す(README参照)
-  res.json({ ok: true, link: '/?reset=' + t, note: 'smtp_not_configured' });
-});
-app.post('/api/auth/reset', (req, res) => {
-  const t = clean(req.body.token), pw = String(req.body.password || '');
-  if (pw.length < 8) return res.status(400).json({ error: 'password must be 8+ chars' });
-  const r = db.prepare('SELECT * FROM password_resets WHERE token=? AND used=0').get(t);
-  if (!r || r.expires < Date.now()) return res.status(400).json({ error: 'invalid or expired link' });
-  db.prepare('UPDATE users SET password_hash=? WHERE email=?').run(hashPassword(pw), r.email);
-  db.prepare('UPDATE password_resets SET used=1 WHERE token=?').run(t);
-  res.json({ ok: true });
+/* Temporarily suspend password recovery and previously issued setup links. */
+app.post(['/api/auth/forgot', '/api/auth/reset'], (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.status(503).json({ error: 'password_reset_unavailable' });
 });
 /* パスワード変更 (ログイン中のみ・平文保存なし) */
 app.post('/api/auth/password', auth, (req, res) => {

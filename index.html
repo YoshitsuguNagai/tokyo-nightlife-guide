@@ -1464,34 +1464,12 @@ function submitReview(storeId, castId, btn){
   .then(r=>{ if (r.error) { btn.disabled = false; btn.textContent = t('submit'); document.getElementById('rv-err').style.display = 'block'; return; } btn.closest('.modal').remove(); toast(t('review_saved')); });
 }
 function pwToggle(id, btn){ const el = document.getElementById(id); const show = el.type === 'password'; el.type = show ? 'text' : 'password'; btn.innerHTML = ic(show ? 'eyeOff' : 'eye', 17); }
-function forgotModal(){
-  document.querySelectorAll('.modal').forEach(m=>m.remove());
-  modal(`<h3>${t('forgot')}</h3>
-  <div class="field"><label>Email</label><input id="fg-e" type="email"></div>
-  <button type="button" class="btn" style="width:100%" onclick="doForgot(this)">${t('send')}</button>
-  <div id="fg-msg" style="font-size:12px;color:var(--gold2);margin-top:10px;word-break:break-all"></div>`);
-}
-async function doForgot(btn){
-  const r = await API('/api/auth/forgot', { method:'POST', body: JSON.stringify({ email: document.getElementById('fg-e').value }) });
-  document.getElementById('fg-msg').textContent = t('reset_sent') + (r.link ? ' ' + location.origin + r.link : '');
-}
-function resetModal(token){
-  modal(`<h3>${t('new_pw')}</h3>
-  <div class="field"><div class="pw"><input id="rs-p" type="password"><button type="button" class="eye" onclick="pwToggle('rs-p',this)">${ic('eye',17)}</button></div></div>
-  <button type="button" class="btn" style="width:100%" onclick="doReset('${token}',this)">${t('set_pw')}</button>`);
-}
-async function doReset(token, btn){
-  const r = await API('/api/auth/reset', { method:'POST', body: JSON.stringify({ token, password: document.getElementById('rs-p').value }) });
-  if (r.error) return toast(r.error);
-  btn.closest('.modal').remove(); toast(t('reset_done')); loginModal();
-}
 function loginModal(){
   modal(`<h3>${t('login')} / ${t('register')}</h3>
   <div class="field"><label>Name (${t('register')})</label><input id="au-n"></div>
   <div class="field"><label>Email</label><input id="au-e" type="email"></div>
   <div class="field"><label>Password</label><div class="pw"><input id="au-p" type="password"><button type="button" class="eye" onclick="pwToggle('au-p',this)">${ic('eye',17)}</button></div></div>
-  <div class="row"><button type="button" class="btn" onclick="authDo('login')">${t('login')}</button><button type="button" class="btn ghost" onclick="authDo('register')">${t('register')}</button></div>
-  <div style="text-align:center;margin-top:12px"><a style="font-size:12px;color:var(--sub);cursor:pointer" onclick="forgotModal()">${t('forgot')}</a></div>`);
+  <div class="row"><button type="button" class="btn" onclick="authDo('login')">${t('login')}</button><button type="button" class="btn ghost" onclick="authDo('register')">${t('register')}</button></div>`);
 }
 async function authDo(mode){
   const body = { email: document.getElementById('au-e').value, password: document.getElementById('au-p').value, name: document.getElementById('au-n').value, language: LANG };
@@ -1540,16 +1518,28 @@ function setSiteName(){
   const qs = new URLSearchParams(location.search);
   const requestedGuideLanguage = qs.get('lang');
   if (['ja','en','zh'].includes(requestedGuideLanguage)) LANG = requestedGuideLanguage;
-  const rs = qs.get('reset');
+  const resetLink = qs.has('reset');
+  if (resetLink) {
+    qs.delete('reset');
+    const query = qs.toString();
+    history.replaceState(history.state, '', location.pathname + (query ? '?' + query : '') + location.hash);
+  }
   const qStore = qs.get('store'), qCast = qs.get('cast');
   if (qStore) PAGE = { name:'store', arg: parseInt(qStore,10) };
   else if (qCast) PAGE = { name:'cast', arg: parseInt(qCast,10) };
   HIST[0] = PAGE;
-  if (rs) { setTimeout(() => resetModal(rs), 600); }
   SETTINGS = await API('/api/settings');
   document.documentElement.lang = LANG;
   setSiteName();
   render();
+  if (resetLink) {
+    const notice = {
+      ja: ['リンクは現在ご利用いただけません', 'セキュリティ対策のため、パスワード再設定と招待リンクを一時停止しています。'],
+      en: ['This link is unavailable', 'Password resets and invitation links are temporarily paused for security.'],
+      zh: ['此链接暂不可用', '出于安全考虑，密码重置和邀请链接已暂停。']
+    }[LANG];
+    modal(`<h3>${esc(notice[0])}</h3><p>${esc(notice[1])}</p>`);
+  }
 })();
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v31edd6df95cf4e85bb4c19e7a9bdbcba1788362987495" integrity="sha512-iIg7k2xntmwu6/uSb5tpc/hySgZc4eoL31yB29W6tJFo2akwjPWcEqnCEdJvGexCL0KEQwVYv5BlowfhVz26hg==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>

@@ -185,7 +185,7 @@ const F = {
   {k:'title',l:'タイトル'},{k:'body',l:'本文',type:'textarea'},
   {k:'visit_date',l:'利用日'},{k:'language',l:'投稿言語',type:'select',opts:{ja:'日本語',en:'English',zh:'中文'}},
   {k:'status',l:'承認状態',type:'select',opts:{pending:'未承認',approved:'承認（公開）',rejected:'非承認',hidden:'非表示'}}],
- users:[{k:'name',l:'名前'},{k:'email',l:'メールアドレス'},{k:'country',l:'国'},{k:'language',l:'使用言語',type:'select',opts:{ja:'日本語',en:'English',zh:'中文'}},{k:'role',l:'権限',type:'select',opts:{user:'一般ユーザー',store:'店舗管理者（Club Admin）',cast:'キャスト（Cast）',admin:'管理者（Super Admin）'}},{k:'store_id',l:'対象店舗（店舗管理者の場合）',type:'store'},{k:'cast_id',l:'対象キャスト（キャストの場合）',type:'cast'},{k:'password',l:'初期パスワード（8文字以上・空欄で招待リンク発行）'},{k:'is_blocked',l:'アカウント停止',type:'select',opts:{0:'有効',1:'停止中'}},{k:'must_change_pw',l:'初回ログイン時にパスワード変更を要求',type:'bool'}],
+ users:[{k:'name',l:'名前'},{k:'email',l:'メールアドレス'},{k:'country',l:'国'},{k:'language',l:'使用言語',type:'select',opts:{ja:'日本語',en:'English',zh:'中文'}},{k:'role',l:'権限',type:'select',opts:{user:'一般ユーザー',store:'店舗管理者（Club Admin）',cast:'キャスト（Cast）',admin:'管理者（Super Admin）'}},{k:'store_id',l:'対象店舗（店舗管理者の場合）',type:'store'},{k:'cast_id',l:'対象キャスト（キャストの場合）',type:'cast'},{k:'password',l:'初期パスワード（新規作成時は8文字以上必須）'},{k:'is_blocked',l:'アカウント停止',type:'select',opts:{0:'有効',1:'停止中'}},{k:'must_change_pw',l:'初回ログイン時にパスワード変更を要求',type:'bool'}],
  notifications:[{k:'store_id',l:'店舗',type:'store'},{k:'user_id',l:'送信先ユーザーID（空=全員）',type:'number'},{k:'template_ja',l:'メッセージ（日本語）',type:'textarea',tr:'template'},{k:'template_en',l:'メッセージ（English）',type:'textarea'},{k:'template_zh',l:'メッセージ（中文）',type:'textarea'},{k:'channel',l:'送信チャネル',type:'select',opts:{dm:'DM',email:'メール',line:'LINE'}},{k:'status',l:'状態',type:'select',opts:{draft:'下書き',sent:'送信済み'}}],
  settings:[{k:'key',l:'キー'},{k:'value',l:'値',type:'textarea'}]
 };
@@ -536,15 +536,6 @@ async function saveRow(table, id, btn){
   catch { return toast('保存できませんでした。通信状況を確認してください。'); }
   finally { btn.disabled = false; }
   if (r.error) return toast(r.error);
-  if (table === 'users' && id == null && r.invite) {
-    btn.closest('.modal').remove();
-    const m = document.createElement('div'); m.className = 'modal';
-    m.innerHTML = `<div class="box"><h3>ユーザーを作成しました（招待リンク）</h3>
-      <p style="font-size:13px;color:var(--sub);margin:10px 0">本人に以下のリンクを共有してください。リンクからパスワードを設定できます（7日間有効）。</p>
-      <input readonly value="${location.origin}${r.invite}" onclick="this.select()" style="font-size:12px">
-      <div style="margin-top:14px"><button class="btn ghost" onclick="this.closest('.modal').remove()">閉じる</button></div></div>`;
-    document.body.appendChild(m); toast('ユーザーを作成しました'); render(); return;
-  }
   btn.closest('.modal').remove(); toast('保存しました'); render();
 }
 async function delRow(table, id){
