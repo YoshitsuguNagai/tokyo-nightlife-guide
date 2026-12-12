@@ -838,20 +838,6 @@ function eventCard(e){
       <div class="meta"><span>${ic('home',12)} ${esc(e['store_name_'+LANG]||e.store_name_en||e.store_name_ja)}</span><span>${ic('calendar',12)} ${esc(eventSchedule(e))}</span></div>
     </div></div>`;
 }
-function couponCard(c){
-  return `<div class="card ovl" onclick="couponDetail(${c.id})">
-    <div class="ph" style="${imgStyle(c.image, c.hue)}">${c.image?'':ic('ticket',34)}</div>
-    <div class="ovl-grad"></div>
-    <div class="ovl-txt">
-      <h3>${esc(L(c,'title'))}</h3>
-      <div class="meta"><span>${ic('home',12)} ${esc(c['store_name_'+LANG]||c.store_name_en)}</span><span>${ic('clock',12)} ${t('valid')}: ${c.valid_until||'-'}</span></div>
-    </div>
-    <div class="bd">
-      <div class="meta">${esc(L(c,'desc'))}</div>
-      <div class="row"><button type="button" class="btn sm" onclick="event.stopPropagation();getCoupon(${c.id})">${t('get_coupon')}</button><button type="button" class="btn sm ghost" onclick="event.stopPropagation();go('store',${c.store_id})">${t('view')}</button></div>
-    </div></div>`;
-}
-
 /* ================= pages ================= */
 /* Curated from official venue galleries. Images are reused from TNG's published galleries. */
 const SCENE_VENUES = [
@@ -1180,7 +1166,7 @@ async function pageStore(id){
   <div class="tabs">
     <button type="button" class="on" data-store-tab="about" onclick="tab(this,'about')">${t('about')}</button><button type="button" data-store-tab="girls" onclick="tab(this,'girls')">${t('girls')} (${s.casts.length})</button>
     <button type="button" data-store-tab="reviews" onclick="tab(this,'reviews')">${t('reviews')} (${s.reviews.length})</button><button type="button" data-store-tab="events" onclick="tab(this,'events')">${t('events')}</button>
-    <button type="button" data-store-tab="coupons" onclick="tab(this,'coupons')">${t('coupons')}</button><button type="button" data-store-tab="access" onclick="tab(this,'access')">${t('access')}</button>
+<button type="button" data-store-tab="access" onclick="tab(this,'access')">${t('access')}</button>
   </div>
   <div class="panel" id="p-about">
     <p>${esc(L(s,'desc'))}</p>
@@ -1196,7 +1182,6 @@ async function pageStore(id){
     <button type="button" class="btn sm ghost" style="margin-top:12px" onclick="reviewModal(${s.id},null,'${esc(L(s,'name')).replace(/'/g,'')}')">${ic('pen',13)} ${t('write_review')}</button>
     ${s.reviews.map(reviewCard).join('')||`<div class="empty">—</div>`}</div>
   <div class="panel" id="p-events" style="display:none"><div class="grid">${withRioSurvey(s.events,s.id).map(eventCard).join('')||`<div class="empty">—</div>`}</div></div>
-  <div class="panel" id="p-coupons" style="display:none"><div class="grid">${s.coupons.map(couponCard).join('')||`<div class="empty">—</div>`}</div></div>
   <div class="panel" id="p-access" style="display:none"><p style="margin-bottom:4px">${esc(localizedAddress(s.address))}</p>${mapBlock(s)}</div>
   </div>
   <div class="fixed-cta cta-store" data-cta="1">
@@ -1360,7 +1345,6 @@ async function pageEvent(id){
   <button type="button" class="btn ghost" data-venue="${esc(e['store_name_'+LANG]||e.store_name_en||e.store_name_ja)}" onclick="contactStore(${Number(e.store_id)},this.dataset.venue)">${ic('message',14)} ${t('contact')}</button></div>
   </section></div>`;
 }
-async function pageCoupons(){ const cs = await API('/api/coupons'); return `<div class="wrap">${backBtn()}<section class="sec"><h2><em>◆</em>${t('sp_coupons')}</h2><div class="grid">${cs.map(couponCard).join('')||`<div class="empty">—</div>`}</div></section></div>`; }
 async function pageReviews(){ const rs = await API('/api/reviews'); const s = await API('/api/reviews/summary'); return `<div class="wrap">${backBtn()}<section class="sec"><h2><em>◆</em>${t('reviews')}</h2><div style="display:flex;align-items:baseline;gap:12px;margin-top:10px"><span class="big-rating">${s.avg}</span><span class="stars" style="font-size:20px">${stars(s.avg)}</span><span style="color:var(--sub)">(${s.cnt})</span></div>
   <div style="margin-top:12px"><button type="button" class="btn sm ghost" onclick="reviewPicker()">${ic('pen',13)} ${t('write_review')}</button></div>
   <div style="margin-top:14px">${rs.map(reviewCard).join('')||`<div class="empty">—</div>`}</div></section></div>`; }
@@ -1371,18 +1355,16 @@ async function pageBlog(slug){
   return `<div class="wrap">${backBtn()}<section class="sec">
   <span class="tag g">${esc(b.category||'')}</span><h2 style="font-size:26px;margin-top:10px">${esc(L(b,'title'))}</h2>
   <div class="panel">${esc(L(b,'body')).split('\n').map(p => p.trim() ? `<p style="margin-bottom:13px">${p}</p>` : '').join('')}</div>
-  <div style="text-align:center;margin:28px 0"><button type="button" class="btn" onclick="go('stores')">${t('find_club')}</button> <button type="button" class="btn ghost" onclick="go('coupons')">${t('get_coupon')}</button></div></section></div>`;
+  <div style="text-align:center;margin:28px 0"><button type="button" class="btn" onclick="go('stores')">${t('find_club')}</button></div></section></div>`;
 }
 async function pageMypage(){
   if (!ME) { loginModal(); return `<div class="wrap"><div class="empty">—</div></div>`; }
   const [u, allStores, allCasts] = await Promise.all([API('/api/me'), API('/api/stores'), API('/api/casts')]);
   const favS = u.favorites.filter(f => f.target_type === 'store').map(f => allStores.find(s => s.id === f.target_id)).filter(Boolean);
   const favC = u.favorites.filter(f => f.target_type === 'cast').map(f => allCasts.find(c => c.id === f.target_id)).filter(Boolean);
-  const today = new Date().toISOString().slice(0,10);
   return `<div class="wrap"><section class="sec"><h2><em>◆</em>${t('mypage')}</h2>
   <div class="meta" style="margin:10px 0">${ic('user',14)} ${esc(u.name||'')} · ${esc(u.email)} ${['admin','store','cast'].includes(u.role)?`· <a href="/admin.html" style="color:var(--gold)">${t('admin')}</a>`:''}</div>
   <button type="button" class="btn sm ghost" onclick="localStorage.removeItem('tng_token');TOKEN='';ME=null;go('home')">${t('logout')}</button>
-  <h2 style="margin-top:28px"><em>◆</em>${t('my_coupons')}</h2><div class="grid">${u.coupons.map(c=>{const exp=c.valid_until&&c.valid_until<today;return `<div class="card" onclick="couponDetail(${c.id})" style="${exp?'opacity:.55':''}"><div class="bd"><h3>${esc(L(c,'title'))}</h3><div class="meta">${t('code')}: <b style="color:var(--gold)">${esc(c.code||'')}</b></div><div class="meta">${exp?`<span style="color:#e08080">${t('coupon_expired')}</span>`:`${t('valid')}: ${c.valid_until||'-'}`}</div></div></div>`}).join('')||`<div class="empty">—</div>`}</div>
   <h2 style="margin-top:28px"><em>◆</em>${t('fav_stores')}</h2><div class="grid">${favS.map(storeCard).join('')||`<div class="empty">—</div>`}</div>
   <h2 style="margin-top:28px"><em>◆</em>${t('fav_casts')}</h2><div class="grid">${favC.map(castCard).join('')||`<div class="empty">—</div>`}</div>
   <h2 style="margin-top:28px"><em>◆</em>${t('messages')}</h2>
@@ -1392,21 +1374,6 @@ async function pageMypage(){
 }
 
 /* ================= actions ================= */
-async function couponDetail(id){
-  const cs = await API('/api/coupons');
-  const c = cs.find(x => x.id === id); if (!c) return;
-  const today = new Date().toISOString().slice(0,10);
-  const exp = c.valid_until && c.valid_until < today;
-  modal(`<h3>${ic('ticket',16)} ${esc(L(c,'title'))}</h3>
-    ${exp?`<div style="color:#e08080;font-weight:700;margin-bottom:8px">${t('coupon_expired')}</div>`:''}
-    <div class="meta" style="margin-bottom:10px">${ic('home',12)} ${esc(c['store_name_'+LANG]||c.store_name_en)} · ${t('valid')}: ${c.valid_until||'-'}</div>
-    <div class="panel" style="padding:0 0 12px">${esc(L(c,'desc'))}</div>
-    ${L(c,'conditions')?`<div style="font-size:12px;color:var(--sub)">${esc(L(c,'conditions'))}</div>`:''}
-    <div style="background:var(--bg3);border:1px dashed var(--gold);border-radius:10px;padding:14px;text-align:center;margin:14px 0"><span style="font-size:11px;color:var(--sub)">${t('code')}</span><br><b style="font-size:22px;letter-spacing:.12em;color:var(--gold2)">${esc(c.code||'')}</b></div>
-    <div class="row"><button type="button" class="btn ghost" onclick="this.closest('.modal').remove();go('store',${c.store_id})">${t('visit_club')}</button>
-    ${!exp?`<button type="button" class="btn" onclick="this.closest('.modal').remove();contactStore(${c.store_id},'${esc((c['store_name_'+LANG]||c.store_name_en)).replace(/'/g,'')}')">${ic('message',14)} ${t('contact')}</button>`:''}</div>`);
-}
-/* 一覧のクーポンカード: 詳細はモーダルへ */
 function fav(type, id, btn){
   if (needLogin()) return;
   API('/api/favorites', { method:'POST', body: JSON.stringify({ target_type: type, target_id: id }) }).then(r => {
@@ -1419,7 +1386,6 @@ function fav(type, id, btn){
     }
   });
 }
-function getCoupon(id){ if (needLogin()) return; API(`/api/coupons/${id}/get`, { method:'POST' }).then(() => toast(t('coupon_saved'))); }
 function contactStore(storeId, name, castId, kind){
   if (needLogin()) return;
   const isResv = kind === 'reservation';
@@ -1548,7 +1514,7 @@ async function render(){
   const p = PAGE;
   const language = LANG;
   const pages = { home: pageHome, stores: pageStores, store: pageStore, casts: pageCasts, cast: pageCast,
-    events: pageEvents, event: pageEvent, coupons: pageCoupons, reviews: pageReviews, blogs: pageBlogs, blog: pageBlog, mypage: pageMypage };
+    events: pageEvents, event: pageEvent, reviews: pageReviews, blogs: pageBlogs, blog: pageBlog, mypage: pageMypage };
   const html = await (pages[p.name] || pageHome)(p.arg);
   if (PAGE !== p || LANG !== language) return;
   app.innerHTML = html;
@@ -1560,7 +1526,7 @@ async function render(){
       if (p.storeTab === 'access') tabs.scrollLeft = tabs.scrollWidth;
     }
   }
-  const nav = [['home','home',t('home')],['stores','search',t('find_club')],['casts','users',t('find_girl')],['events','calendar',t('events')],['coupons','ticket',t('coupons')],['mypage','user',t('mypage')]];
+  const nav = [['home','home',t('home')],['stores','search',t('find_club')],['casts','users',t('find_girl')],['events','calendar',t('events')],['mypage','user',t('mypage')]];
   document.getElementById('fnav').innerHTML = nav.map(n => `<a class="${p.name===n[0]?'on':''}" href="javascript:go('${n[0]}')">${ic(n[1],19)}<span>${n[2]}</span></a>`).join('');
   document.querySelectorAll('.car').forEach(el => { if (!el._init) { el._init = 1; carInit(el.id, el.querySelectorAll('.car-slide').length); } });
   if (p.name === 'casts') renderCastList();

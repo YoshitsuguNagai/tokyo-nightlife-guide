@@ -159,7 +159,7 @@ app.get('/api/stores/:id', (req, res) => {
   out.casts = db.prepare(`SELECT * FROM casts WHERE store_id=? AND status='published' ORDER BY sort_order`).all(s.id);
   out.reviews = db.prepare(`SELECT * FROM reviews WHERE store_id=? AND cast_id IS NULL AND status='approved' ORDER BY created_at DESC`).all(s.id);
   out.events = db.prepare(`SELECT * FROM events WHERE store_id=? AND status='published' ORDER BY event_date`).all(s.id);
-  out.coupons = db.prepare(`SELECT * FROM coupons WHERE store_id=? AND status='published'`).all(s.id);
+  out.coupons = [];
   res.json(out);
 });
 
@@ -206,8 +206,8 @@ app.get('/api/events/:id', (req, res) => {
   res.json(e);
 });
 
-app.get('/api/coupons', (req, res) => res.json(
-  db.prepare(`SELECT c.*, s.name_en store_name_en, s.name_ja store_name_ja, s.name_zh store_name_zh FROM coupons c JOIN stores s ON s.id=c.store_id WHERE c.status='published' AND s.status='published' ORDER BY c.id DESC`).all()));
+// Coupons are retired on the public site. Keep historical records and admin access.
+app.get('/api/coupons', (req, res) => res.json([]));
 app.get('/api/blogs', (req, res) => res.json(db.prepare(`SELECT id,slug,category,title_ja,title_en,title_zh,seo_description,hue,created_at FROM blogs WHERE status='published' ORDER BY created_at DESC`).all()));
 app.get('/api/blogs/:slug', (req, res) => {
   const b = db.prepare(`SELECT * FROM blogs WHERE slug=? AND status='published'`).get(clean(req.params.slug));
@@ -265,7 +265,7 @@ app.get('/api/me', auth, (req, res) => {
   res.json({
     id: u.id, name: u.name, email: u.email, country: u.country, language: u.language, role: u.role, store_id: u.store_id, cast_id: u.cast_id,
     favorites: db.prepare('SELECT * FROM favorites WHERE user_id=?').all(u.id),
-    coupons: db.prepare(`SELECT uc.id uid, c.* FROM user_coupons uc JOIN coupons c ON c.id=uc.coupon_id WHERE uc.user_id=?`).all(u.id),
+    coupons: [],
     messages: db.prepare('SELECT * FROM messages WHERE user_id=? ORDER BY created_at DESC').all(u.id)
   });
 });
@@ -278,10 +278,7 @@ app.post('/api/favorites', auth, (req, res) => {
   db.prepare('INSERT INTO favorites (user_id,target_type,target_id) VALUES (?,?,?)').run(req.user.id, clean(target_type), int(target_id));
   res.json({ favorited: true });
 });
-app.post('/api/coupons/:id/get', auth, (req, res) => {
-  try { db.prepare('INSERT INTO user_coupons (user_id,coupon_id) VALUES (?,?)').run(req.user.id, int(req.params.id)); } catch (e) {}
-  res.json({ ok: true });
-});
+app.post('/api/coupons/:id/get', (req, res) => res.status(410).json({ error: 'coupons discontinued' }));
 app.post('/api/messages', auth, async (req, res) => {
   const { store_id, cast_id, body, kind, resv_date, resv_time, resv_people } = req.body;
   if (!store_id || !body) return res.status(400).json({ error: 'missing fields' });
