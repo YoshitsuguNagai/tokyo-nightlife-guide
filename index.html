@@ -256,6 +256,7 @@ input[type="date"].dt-ph.has-val::before{content:none}
 .venue-logo-effects{position:absolute;pointer-events:none;width:0;height:0}
 .store-rail .ovl-txt.cr .store-card-name h3,.list-grid .ovl-txt.cr .store-card-name h3{min-width:0;margin:0;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 </style>
+<link rel="sitemap" type="application/xml" href="https://tokyo-nightlife-guide.onrender.com/guides-sitemap.xml">
 </head>
 <body>
 <svg class="venue-logo-effects" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -971,6 +972,15 @@ function homeTonight(events){
   </section>`;
 }
 
+const TNG_GUIDES = {"tokyo-nightlife-beginners-guide":{"en":["Tokyo Nightlife","Luxury Nightlife in Roppongi: VIP Rooms & TNG Concierge","Explore Roppongi’s upscale hostess clubs and members-only lounges. TNG is preparing a concierge service for venue selection, VIP room reservations and multilingual accompaniment."],"ja":["東京ナイトライフ","六本木の高級ナイトライフ｜VIP個室・予約相談はTNGへ","六本木の高級キャバクラ・クラブ・会員制ラウンジを、接待や記念日に合わせてご提案。VIP個室の予約手配や、多言語スタッフによる来店サポートのご案内。"],"zh":["东京夜生活","六本木高端夜生活｜VIP包厢与TNG礼宾预约","了解六本木高端日式陪酒俱乐部与会员制酒廊。TNG筹备提供选店、VIP包厢预约及多语种到店陪同服务。"]},"best-clubs-roppongi":{"en":["Roppongi","5 Roppongi Hostess Clubs Compared: VIP Seating & Private Rooms","Compare VIP seating and private rooms at XEE, Club RIO, UNJOUR, BISSER and BARON. Share your preferences with the TNG concierge for help arranging your visit."],"ja":["六本木","六本木の高級キャバクラ5選｜VIP席と個室を比較","六本木のXEE、リオ、アンジュール東京、ビゼ、バロンを公式情報で比較。VIP席や個室の希望は、予約手配をサポートするTNGへ。"],"zh":["六本木","六本木5家高端日式陪酒俱乐部｜VIP座位与包厢对比","对比六本木XEE、Club RIO、UNJOUR、BISSER与BARON的VIP区域和独立包厢，并了解如何向TNG礼宾咨询预订。"]},"how-to-enjoy-japanese-clubs":{"en":["First Visit","How to Visit a Japanese Hostess Club: First-Time Etiquette & Costs","Your first Japanese hostess club visit: what to tell the TNG concierge, how 60-minute sets and auto-extensions work, and how to prepare for payment with a foreign-issued card."],"ja":["初めての来店","日本のキャバクラの楽しみ方｜初回の料金・マナーと当日の流れ","初めてのキャバクラ・高級クラブへ。TNGへの予約相談、1セット60分の目安と自動延長、会計、海外発行カード、多言語アテンドを解説。"],"zh":["初次到店","第一次体验日本的日式陪酒俱乐部｜费用、礼仪与到店流程","第一次体验日本日式陪酒俱乐部？了解如何向TNG咨询预约、60分钟套餐与自动续时、账单核对、境外发行信用卡及多语种陪同。"]}};
+function guideCard(b) {
+  const l = ['ja','en','zh'].includes(LANG) ? LANG : 'en';
+  const isGuide=Object.prototype.hasOwnProperty.call(TNG_GUIDES,b.slug);
+  const g=isGuide?TNG_GUIDES[b.slug][l]:null;
+  const art=`<div class="ph" style="height:118px;background:${grad(b.hue)}">${ic('book',32)}</div><div class="bd"><span class="tag g">${esc(g?.[0]||b.category||'')}</span><h3 style="margin-top:7px">${esc(g?.[1]||L(b,'title'))}</h3><div class="meta">${esc(g?.[2]||b.seo_description||'')}</div></div>`;
+  if(g)return `<a class="card" style="display:block;text-decoration:none;color:inherit" href="https://tokyo-nightlife-guide.onrender.com/guides/${l}/${b.slug}.html">${art}</a>`;
+  return `<button type="button" class="card" style="padding:0;text-align:inherit;color:inherit" data-blog="${esc(b.slug)}" onclick="go('blog',this.dataset.blog)">${art}</button>`;
+}
 async function pageHome(){
   const [areas, stores, casts, events, birthdays, reviews, blogs, summary] = await Promise.all([
     API('/api/areas'), API('/api/stores'), API('/api/casts?popular=1'),
@@ -993,7 +1003,7 @@ async function pageHome(){
   <section class="sec" id="latest-reviews"><h2><em>◆</em>${t('latest_rev')}</h2><div style="display:flex;align-items:baseline;gap:12px;margin-top:10px"><span class="big-rating">${summary.avg}</span><span class="stars" style="font-size:20px">${stars(summary.avg)}</span><span style="color:var(--sub)">(${summary.cnt})</span></div>
     <div style="margin-top:12px">${reviews.slice(0,3).map(reviewCard).join('')||`<div class="empty">—</div>`}
     <div style="margin-top:16px"><button type="button" class="btn ghost" onclick="reviewPicker()">${ic('pen',14)} ${t('write_review')}</button></div></section>
-  <section class="sec"><h2><em>◆</em>${t('guide')}</h2><div class="grid">${blogs.slice(0,3).map(b=>`<div class="card" onclick="go('blog','${b.slug}')"><div class="ph" style="height:118px;background:${grad(b.hue)}">${ic('book',32)}</div><div class="bd"><span class="tag g">${esc(b.category||'')}</span><h3 style="margin-top:7px">${esc(L(b,'title'))}</h3><div class="meta">${esc(b.seo_description||'')}</div></div></div>`).join('')}</div></section>
+  <section class="sec"><h2><em>◆</em>${t('guide')}</h2><div class="grid">${blogs.slice(0,3).map(guideCard).join('')}</div></section>
   <section class="sec" style="text-align:center;padding:34px 0"><h2 style="font-size:27px">${t('find_perfect')}</h2><button type="button" class="btn" style="margin-top:16px;padding:15px 44px" onclick="go('stores')">${t('find_club')}</button></section>
   </div>`;
 }
@@ -1341,7 +1351,7 @@ async function pageCoupons(){ const cs = await API('/api/coupons'); return `<div
 async function pageReviews(){ const rs = await API('/api/reviews'); const s = await API('/api/reviews/summary'); return `<div class="wrap">${backBtn()}<section class="sec"><h2><em>◆</em>${t('reviews')}</h2><div style="display:flex;align-items:baseline;gap:12px;margin-top:10px"><span class="big-rating">${s.avg}</span><span class="stars" style="font-size:20px">${stars(s.avg)}</span><span style="color:var(--sub)">(${s.cnt})</span></div>
   <div style="margin-top:12px"><button type="button" class="btn sm ghost" onclick="reviewPicker()">${ic('pen',13)} ${t('write_review')}</button></div>
   <div style="margin-top:14px">${rs.map(reviewCard).join('')||`<div class="empty">—</div>`}</div></section></div>`; }
-async function pageBlogs(){ const bs = await API('/api/blogs'); return `<div class="wrap">${backBtn()}<section class="sec"><h2><em>◆</em>${t('blog')}</h2><div class="grid">${bs.map(b=>`<div class="card" onclick="go('blog','${b.slug}')"><div class="ph" style="height:118px;${imgStyle(b.image, b.hue)}">${b.image?'':ic('book',32)}</div><div class="bd"><span class="tag g">${esc(b.category||'')}</span><h3 style="margin-top:7px">${esc(L(b,'title'))}</h3><div class="meta">${esc(b.seo_description||'')}</div></div></div>`).join('')}</div></section></div>`; }
+async function pageBlogs(){ const bs = await API('/api/blogs'); return `<div class="wrap">${backBtn()}<section class="sec"><h2><em>◆</em>${t('blog')}</h2><div class="grid">${bs.map(guideCard).join('')}</div></section></div>`; }
 async function pageBlog(slug){
   const b = await API('/api/blogs/' + slug);
   if (b.error) return `<div class="wrap">${backBtn()}<div class="empty">—</div></div>`;
@@ -1548,6 +1558,8 @@ function setSiteName(){
 }
 (async () => {
   const qs = new URLSearchParams(location.search);
+  const requestedGuideLanguage = qs.get('lang');
+  if (['ja','en','zh'].includes(requestedGuideLanguage)) LANG = requestedGuideLanguage;
   const rs = qs.get('reset');
   const qStore = qs.get('store'), qCast = qs.get('cast');
   if (qStore) PAGE = { name:'store', arg: parseInt(qStore,10) };
@@ -1564,5 +1576,6 @@ function setSiteName(){
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v31edd6df95cf4e85bb4c19e7a9bdbcba1788362987495" integrity="sha512-iIg7k2xntmwu6/uSb5tpc/hySgZc4eoL31yB29W6tJFo2akwjPWcEqnCEdJvGexCL0KEQwVYv5BlowfhVz26hg==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v31edd6df95cf4e85bb4c19e7a9bdbcba1788362987495" integrity="sha512-iIg7k2xntmwu6/uSb5tpc/hySgZc4eoL31yB29W6tJFo2akwjPWcEqnCEdJvGexCL0KEQwVYv5BlowfhVz26hg==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v31edd6df95cf4e85bb4c19e7a9bdbcba1788362987495" integrity="sha512-iIg7k2xntmwu6/uSb5tpc/hySgZc4eoL31yB29W6tJFo2akwjPWcEqnCEdJvGexCL0KEQwVYv5BlowfhVz26hg==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
+<noscript><nav aria-label="Tokyo Nightlife Guides"><ul><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/en/tokyo-nightlife-beginners-guide.html" hreflang="en">Luxury Nightlife in Roppongi: VIP Rooms &amp; TNG Concierge</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/ja/tokyo-nightlife-beginners-guide.html" hreflang="ja">六本木の高級ナイトライフ｜VIP個室・予約相談はTNGへ</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/zh/tokyo-nightlife-beginners-guide.html" hreflang="zh-Hans">六本木高端夜生活｜VIP包厢与TNG礼宾预约</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/en/best-clubs-roppongi.html" hreflang="en">5 Roppongi Hostess Clubs Compared: VIP Seating &amp; Private Rooms</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/ja/best-clubs-roppongi.html" hreflang="ja">六本木の高級キャバクラ5選｜VIP席と個室を比較</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/zh/best-clubs-roppongi.html" hreflang="zh-Hans">六本木5家高端日式陪酒俱乐部｜VIP座位与包厢对比</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/en/how-to-enjoy-japanese-clubs.html" hreflang="en">How to Visit a Japanese Hostess Club: First-Time Etiquette &amp; Costs</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/ja/how-to-enjoy-japanese-clubs.html" hreflang="ja">日本のキャバクラの楽しみ方｜初回の料金・マナーと当日の流れ</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/zh/how-to-enjoy-japanese-clubs.html" hreflang="zh-Hans">第一次体验日本的日式陪酒俱乐部｜费用、礼仪与到店流程</a></li></ul></nav></noscript>
 </body>
 </html>
