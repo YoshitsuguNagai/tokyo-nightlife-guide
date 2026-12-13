@@ -994,6 +994,50 @@ function applyUnjourMayu20261213(db) {
 }
 applyUnjourMayu20261213(db);
 
+// Owner-provided profile media for UNJOUR cast Haku.
+function applyUnjourHaku20261213(db) {
+  const key = 'unjour_haku_media_20261213';
+  db.transaction(() => {
+    if (db.prepare('SELECT 1 FROM tng_content_updates WHERE key = ?').get(key)) return;
+    const venue = db.prepare('SELECT website FROM stores WHERE id = 14').get();
+    if (!venue || !/^https:\/\/unjour-tokyo\.jp(?:\/|$)/.test(venue.website || '')) return;
+    const cast = db.prepare("SELECT photo, photos FROM casts WHERE id = 137 AND store_id = 14 AND name = 'はく' AND status = 'published'").get();
+    if (!cast) return;
+    let gallery;
+    try { gallery = JSON.parse(cast.photos || '[]'); } catch { return; }
+    if (!Array.isArray(gallery)) return;
+    const supplied = ['01', '02', '03', '04', '05'].map(n => '/assets/cast/unjour/haku-' + n + '.jpg');
+    const primary = cast.photo || supplied[0];
+    const photos = [...new Set([...gallery, ...supplied])].filter(url => url && url !== primary);
+    db.prepare("UPDATE casts SET photo = ?, photos = ? WHERE id = 137 AND store_id = 14 AND name = 'はく' AND status = 'published'")
+      .run(primary, JSON.stringify(photos));
+    db.prepare('INSERT INTO tng_content_updates (key) VALUES (?)').run(key);
+  })();
+}
+applyUnjourHaku20261213(db);
+
+// Owner-provided profile media for UNJOUR cast Ryo.
+function applyUnjourRyo20261213(db) {
+  const key = 'unjour_ryo_media_20261213';
+  db.transaction(() => {
+    if (db.prepare('SELECT 1 FROM tng_content_updates WHERE key = ?').get(key)) return;
+    const venue = db.prepare('SELECT website FROM stores WHERE id = 14').get();
+    if (!venue || !/^https:\/\/unjour-tokyo\.jp(?:\/|$)/.test(venue.website || '')) return;
+    const cast = db.prepare("SELECT photo, photos FROM casts WHERE id = 138 AND store_id = 14 AND name = 'りょう' AND status = 'published'").get();
+    if (!cast) return;
+    let gallery;
+    try { gallery = JSON.parse(cast.photos || '[]'); } catch { return; }
+    if (!Array.isArray(gallery)) return;
+    const supplied = ['01', '02', '03', '04', '05'].map(n => '/assets/cast/unjour/ryo-' + n + '.jpg');
+    const primary = cast.photo || supplied[0];
+    const photos = [...new Set([...gallery, ...supplied])].filter(url => url && url !== primary);
+    db.prepare("UPDATE casts SET photo = ?, photos = ?, sns_instagram = ? WHERE id = 138 AND store_id = 14 AND name = 'りょう' AND status = 'published'")
+      .run(primary, JSON.stringify(photos), 'https://www.instagram.com/ryo_chan_1104/');
+    db.prepare('INSERT INTO tng_content_updates (key) VALUES (?)').run(key);
+  })();
+}
+applyUnjourRyo20261213(db);
+
 module.exports = { db, hashPassword, verifyPassword };
 
 if (require.main === module) {
