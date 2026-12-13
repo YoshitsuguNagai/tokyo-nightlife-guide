@@ -336,6 +336,54 @@ db.exec("UPDATE casts SET bust='H以上' WHERE bust='95〜'");
 db.exec("UPDATE messages SET conversation_id='u'||user_id||'-c'||cast_id WHERE conversation_id IS NULL AND cast_id IS NOT NULL");
 db.exec("UPDATE messages SET conversation_id='u'||user_id||'-s'||store_id WHERE conversation_id IS NULL AND store_id IS NOT NULL");
 
+/* One-time, fill-only update for Bijin Chaya Roppongi's verified official cast roster. */
+function applyBijinChayaOfficialCastUpdate(db) {
+  const roster = [
+  [71, "もも", "https://img.fankura.com/img/t1w600h450/z8/xu/z8xuZmFZa16a_6_2005101.jpg"],
+  [110, "ゆな", "https://img.fankura.com/img/t1w600h450/OL/F9/OLF9HfnAQHdf_6_2295535.jpg"],
+  [111, "ゆい", "https://img.fankura.com/img/t1w600h450/Nl/ge/NlgevlLINW4R_6_1937673.jpg"],
+  [112, "れん", "https://img.fankura.com/img/t1w600h450/T5/xN/T5xNHn4ZpddV_6_2034793.jpg"],
+  [113, "りな", "https://img.fankura.com/img/t1w600h450/57/Pg/57PgY4nwn64G_6_2137029.jpg"],
+  [114, "はな", "https://img.fankura.com/img/t1w600h450/9C/8I/9C8Iw87lQN1A_6_2246325.jpg"],
+  [115, "あすな", "https://img.fankura.com/img/t1w600h450/Oj/Qw/OjQwiKOOH8Q1_6_2137042.jpg"],
+  [116, "星花", "https://img.fankura.com/img/t1w600h450/EG/hs/EGhsiPuLvAog_6_1938400.jpg"],
+  [117, "しずく", "https://img.fankura.com/img/t1w600h450/6Z/5q/6Z5qj6NwFMif_6_2034916.jpg"],
+  [118, "ゆきの", "https://img.fankura.com/img/t1w600h450/lI/OH/lIOHM5lUteX7_6_1937565.jpg"],
+  [119, "いちか", "https://img.fankura.com/img/t1w600h450/aV/Zu/aVZu4lDQ4zxK_6_2005545.jpg"],
+  [120, "いよ", "https://img.fankura.com/img/t1w600h450/An/Ad/AnAd26VMAeNA_6_1937918.jpg"],
+  [121, "りこ", "https://img.fankura.com/img/t1w600h450/Za/BH/ZaBHlt8Mwhq3_6_1985993.jpg"],
+  [122, "せら", "https://img.fankura.com/img/t1w600h450/ci/6f/ci6fyN15J7UC_6_1938349.jpg"],
+  [123, "さり", "https://img.fankura.com/img/t1w600h450/sy/cr/sycr1qVnD1xZ_6_2137050.jpg"],
+  [124, "さくら", "https://img.fankura.com/img/t1w600h450/Iv/Uq/IvUqAgTuQtXm_6_2228355.jpg"],
+  [125, "るな", "https://img.fankura.com/img/t1w600h450/BX/Pv/BXPvYOwhhZ03_6_2007353.jpg"],
+  [126, "つき", "https://img.fankura.com/img/t1w600h450/53/nD/53nDxh7Vvx6d_6_2265456.jpg"]
+];
+  const key = 'bijin_chaya_roppongi_official_cast_20261213';
+  db.exec('CREATE TABLE IF NOT EXISTS tng_content_updates (key TEXT PRIMARY KEY)');
+  db.transaction(() => {
+    if (db.prepare('SELECT 1 FROM tng_content_updates WHERE key = ?').get(key)) return;
+    const store = db.prepare('SELECT name_ja FROM stores WHERE id = 12').get();
+    if (!store || !/^美人茶屋\s*六本木$/.test(store.name_ja)) return;
+    const find = db.prepare("SELECT name FROM casts WHERE id = ? AND store_id = 12 AND status = 'published'");
+    if (!roster.every(([id, name]) => find.get(id)?.name === name)) return;
+    const photo = db.prepare("UPDATE casts SET photo = ? WHERE id = ? AND store_id = 12 AND name = ? AND TRIM(COALESCE(photo, '')) = ''");
+    for (const [id, name, url] of roster) photo.run(url, id, name);
+    db.prepare(`UPDATE casts SET
+      birth_month = CASE WHEN COALESCE(birth_month,0) = 0 THEN 2 ELSE birth_month END,
+      height = CASE WHEN COALESCE(height,0) = 0 THEN 166 ELSE height END,
+      hobbies = COALESCE(NULLIF(TRIM(hobbies),''), 'ダンス'),
+      profile_ja = COALESCE(NULLIF(TRIM(profile_ja),''), ?),
+      profile_en = COALESCE(NULLIF(TRIM(profile_en),''), ?),
+      profile_zh = COALESCE(NULLIF(TRIM(profile_zh),''), ?)
+      WHERE id = 71 AND store_id = 12 AND name = 'もも'`).run(
+      '趣味はダンス。ピアノが得意で、カラオケとお寿司が好きです。',
+      'Momo enjoys dancing and karaoke, plays the piano, and loves sushi.',
+      'Momo 平时喜欢跳舞和唱卡拉 OK，也擅长弹钢琴，喜欢吃寿司。');
+    db.prepare('INSERT INTO tng_content_updates (key) VALUES (?)').run(key);
+  })();
+}
+applyBijinChayaOfficialCastUpdate(db);
+
 module.exports = { db, hashPassword, verifyPassword };
 
 if (require.main === module) {
