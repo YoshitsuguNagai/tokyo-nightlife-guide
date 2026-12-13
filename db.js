@@ -611,6 +611,20 @@ function applyUnjourInstagram20261213(db) {
 }
 applyUnjourInstagram20261213(db);
 
+// Add the owner-confirmed Instagram account to the existing UNJOUR profile.
+function applyUnjourYasunaInstagram20261213(db) {
+  const key = 'unjour_yasuna_instagram_20261213';
+  db.transaction(() => {
+    if (db.prepare('SELECT 1 FROM tng_content_updates WHERE key = ?').get(key)) return;
+    const store = db.prepare('SELECT website FROM stores WHERE id = ?').get(14);
+    if (!store || !/^https:\/\/unjour-tokyo\.jp(?:\/|$)/.test(store.website || '')) return;
+    const updated = db.prepare("UPDATE casts SET sns_instagram = ? WHERE id = ? AND store_id = ? AND name = ? AND status = 'published' AND TRIM(COALESCE(sns_instagram, '')) = ''")
+      .run('https://www.instagram.com/babygalyasuna/', 147, 14, 'やすな');
+    if (updated.changes === 1) db.prepare('INSERT INTO tng_content_updates (key) VALUES (?)').run(key);
+  })();
+}
+applyUnjourYasunaInstagram20261213(db);
+
 module.exports = { db, hashPassword, verifyPassword };
 
 if (require.main === module) {
