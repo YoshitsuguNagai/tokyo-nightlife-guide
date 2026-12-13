@@ -582,6 +582,35 @@ function applyBisserAminaInstagram20261213(db) {
 }
 applyBisserAminaInstagram20261213(db);
 
+// UNJOUR Tokyo: owner-confirmed accounts and official Kaiser Call video descriptions
+// (tEdHJzMdpiU, iZC3v--5rLo, LfQflVQaTuI), cross-checked against the public cast roster.
+function applyUnjourInstagram20261213(db) {
+  const key = 'unjour_cast_instagram_20261213';
+  const target = 14;
+  const known = [[73,"鈴音りん","rin_suzune1216"],[80,"ねぶた","nebutachan_0303"],[77,"すず","suzu__0715"],[76,"みすず","misu_zutan"],[74,"あいり","airi_el12"],[139,"ありす","__arisu1122__"],[82,"ニア","lllliixx_oo"],[78,"ゆのん","yunon.111"]];
+  const additions = [["りな","rinya_n0"],["はな","hn0504_0"]];
+  const toUrl = handle => 'https://www.instagram.com/' + handle + '/';
+  db.transaction(() => {
+    if (db.prepare('SELECT 1 FROM tng_content_updates WHERE key = ?').get(key)) return;
+    const store = db.prepare('SELECT website FROM stores WHERE id = ?').get(target);
+    if (!store || !/^https:\/\/unjour-tokyo\.jp(?:\/|$)/.test(store.website || '')) return;
+    const assign = db.prepare("UPDATE casts SET sns_instagram = ? WHERE id = ? AND store_id = ? AND name = ? AND status = 'published' AND TRIM(COALESCE(sns_instagram, '')) = ''");
+    for (const [id, name, handle] of known) assign.run(toUrl(handle), id, target, name);
+    const roster = db.prepare('SELECT id, name, display_name, status, sns_instagram FROM casts WHERE store_id = ?');
+    const add = db.prepare("INSERT INTO casts (store_id, name, display_name, sns_instagram, sort_order, status) VALUES (?, ?, ?, ?, ?, 'published')");
+    const rank = db.prepare('SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM casts WHERE store_id = ?');
+    for (const [name, handle] of additions) {
+      const url = toUrl(handle);
+      const aliases = name === 'りな' ? ['りな', 'リナ', 'rina', 'lina'] : ['はな', 'ハナ', 'hana'];
+      const matches = roster.all(target).filter(c => [c.name, c.display_name].some(v => aliases.includes(String(v || '').trim().toLowerCase())) || String(c.sns_instagram || '').toLowerCase().replace(/\/$/, '') === url.slice(0, -1).toLowerCase());
+      if (matches.length === 1 && matches[0].status === 'published') assign.run(url, matches[0].id, target, matches[0].name);
+      if (matches.length === 0) add.run(target, name, name, url, rank.get(target).n);
+    }
+    db.prepare('INSERT INTO tng_content_updates (key) VALUES (?)').run(key);
+  })();
+}
+applyUnjourInstagram20261213(db);
+
 module.exports = { db, hashPassword, verifyPassword };
 
 if (require.main === module) {
