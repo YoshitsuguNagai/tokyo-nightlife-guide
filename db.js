@@ -778,6 +778,28 @@ function applyUnjourYunonPhoto20261213(db) {
 }
 applyUnjourYunonPhoto20261213(db);
 
+// Owner-provided gallery and Instagram for UNJOUR cast Nana (separate from Aoyagi Nana).
+function applyUnjourNana20261213(db) {
+  const key = 'unjour_nana_media_20261213';
+  db.transaction(() => {
+    if (db.prepare('SELECT 1 FROM tng_content_updates WHERE key = ?').get(key)) return;
+    const venue = db.prepare('SELECT website FROM stores WHERE id = 14').get();
+    if (!venue || !/^https:\/\/unjour-tokyo\.jp(?:\/|$)/.test(venue.website || '')) return;
+    const cast = db.prepare("SELECT photo, photos FROM casts WHERE id = 79 AND store_id = 14 AND name = 'なな' AND status = 'published'").get();
+    if (!cast) return;
+    let gallery;
+    try { gallery = JSON.parse(cast.photos || '[]'); } catch { return; }
+    if (!Array.isArray(gallery)) return;
+    const supplied = ['01'].map(n => '/assets/cast/unjour/nana-' + n + '.jpg');
+    const primary = cast.photo || supplied[0];
+    const photos = [...new Set([...gallery, ...supplied])].filter(url => url && url !== primary);
+    db.prepare("UPDATE casts SET photo = ?, photos = ?, sns_instagram = ? WHERE id = 79 AND store_id = 14 AND name = 'なな' AND status = 'published'")
+      .run(primary, JSON.stringify(photos), 'https://www.instagram.com/nanapi.co/');
+    db.prepare('INSERT INTO tng_content_updates (key) VALUES (?)').run(key);
+  })();
+}
+applyUnjourNana20261213(db);
+
 module.exports = { db, hashPassword, verifyPassword };
 
 if (require.main === module) {
