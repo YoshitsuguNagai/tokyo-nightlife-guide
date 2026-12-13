@@ -647,6 +647,28 @@ function applyUnjourAoyagiNanaPhotos20261213(db) {
 }
 applyUnjourAoyagiNanaPhotos20261213(db);
 
+// Owner-provided gallery and TikTok for UNJOUR cast Suzune Rin.
+function applyUnjourSuzuneRin20261213(db) {
+  const key = 'unjour_suzune_rin_media_20261213';
+  db.transaction(() => {
+    if (db.prepare('SELECT 1 FROM tng_content_updates WHERE key = ?').get(key)) return;
+    const venue = db.prepare('SELECT website FROM stores WHERE id = 14').get();
+    if (!venue || !/^https:\/\/unjour-tokyo\.jp(?:\/|$)/.test(venue.website || '')) return;
+    const cast = db.prepare("SELECT photo, photos FROM casts WHERE id = 73 AND store_id = 14 AND name = '鈴音りん' AND status = 'published'").get();
+    if (!cast) return;
+    let gallery;
+    try { gallery = JSON.parse(cast.photos || '[]'); } catch { return; }
+    if (!Array.isArray(gallery)) return;
+    const supplied = ['01', '02', '03'].map(n => '/assets/cast/unjour/suzune-rin-' + n + '.jpg');
+    const primary = cast.photo || supplied[0];
+    const photos = [...new Set([...gallery, ...supplied])].filter(url => url && url !== primary);
+    db.prepare("UPDATE casts SET photo = ?, photos = ?, sns_tiktok = ? WHERE id = 73 AND store_id = 14 AND name = '鈴音りん' AND status = 'published'")
+      .run(primary, JSON.stringify(photos), 'https://www.tiktok.com/@rin_suzune1216');
+    db.prepare('INSERT INTO tng_content_updates (key) VALUES (?)').run(key);
+  })();
+}
+applyUnjourSuzuneRin20261213(db);
+
 module.exports = { db, hashPassword, verifyPassword };
 
 if (require.main === module) {
