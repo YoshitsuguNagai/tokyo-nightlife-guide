@@ -42,8 +42,16 @@ fetch('/assets/concierge-channels.json',{cache:'no-cache'})
   const w=wording[getLang(document.documentElement.lang)];
   const list=document.getElementById('contactChannels');
   const link=(label,href)=>{if(href){const a=document.createElement('a');a.className='channel';a.textContent=label;a.href=href;list.append(a);}};
-  const body=inquiryBody[getLang(document.documentElement.lang)];
-  link(w.mail,c.email?'mailto:'+c.email+'?subject='+encodeURIComponent(w.subject)+'&body='+encodeURIComponent(body):'');
+  const lang=getLang(document.documentElement.lang);
+  const q=new URLSearchParams(location.search);
+  const target=q.get('target');
+  const name=(q.get('name')||'').replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g,' ').trim().slice(0,160);
+  const fields={ja:{store:'ご相談の店舗：',cast:'ご相談のキャスト：',booking:'TNGへの予約相談'},en:{store:'Venue: ',cast:'Cast member: ',booking:'TNG booking inquiry'},zh:{store:'咨询店铺：',cast:'咨询公关：',booking:'TNG 预订咨询'}};
+  const field=fields[lang];
+  const context=name&&(target==='store'||target==='cast')?field[target]+name+'\r\n\r\n':'';
+  const subject=q.get('booking')==='1'?field.booking:w.subject;
+  const body=context+inquiryBody[lang];
+  link(w.mail,c.email?'mailto:'+c.email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body):'');
   link(w.wa,c.whatsapp);
   if(c.wechatId||c.wechatQr){
    const box=document.createElement('div');box.className='channel';

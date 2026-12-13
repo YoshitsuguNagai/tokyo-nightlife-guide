@@ -748,7 +748,7 @@ function storeCard(s){
     </div>
     <div class="bd">
       <div>${featTags(s)}</div>
-      <div class="row"><button type="button" class="btn sm" onclick="event.stopPropagation();go('store',${s.id})">${t('view')}</button><button type="button" class="btn sm ghost" onclick="event.stopPropagation();contactStore(${s.id},'${esc(L(s,'name')).replace(/'/g,'')}')">${t('contact')}</button></div>
+      <div class="row"><button type="button" class="btn sm" onclick="event.stopPropagation();go('store',${s.id})">${t('view')}</button>${conciergeLink('store',L(s,'name'),false,'sm ghost')}</div>
     </div></div>`;
 }
 function castCardRail(c){
@@ -1160,7 +1160,6 @@ async function pageStore(id){
   <div class="meta" style="margin-top:14px"><span>${ic('pin',13)} ${s.area?esc(L(s.area,'name')):''}</span><span>${ic('clock',13)} ${esc(s.open_hours ? translateDetail(s.open_hours,'hours') : '')}</span><span>${ic('banknote',13)} ${esc(detailBudget(s))}</span></div>
   <div style="margin-top:9px">${featTags(s)}${s.reservation_ok?`<span class="tag">${t('reserve_ok')}</span>`:''}</div>
   <div class="sns-row">
-    ${s.phone?`<a class="btn sm ghost" href="tel:${esc(s.phone)}">${ic('phone',13)} ${t('call')}</a>`:''}
     ${s.instagram?`<a class="btn sm ghost notranslate" href="${esc(s.instagram)}" target="_blank" rel="noopener" translate="no">${ic('instagram',13)} Instagram</a>`:''}
     ${s.website?`<a class="btn sm ghost" href="${esc(s.website)}" target="_blank" rel="noopener">${ic('globe',13)} ${t('official')}</a>`:''}
   </div>
@@ -1186,10 +1185,9 @@ async function pageStore(id){
   <div class="panel" id="p-access" style="display:none"><p style="margin-bottom:4px">${esc(localizedAddress(s.address))}</p>${mapBlock(s)}</div>
   </div>
   <div class="fixed-cta cta-store" data-cta="1">
-    ${s.line_url?`<a class="btn ghost notranslate" href="${esc(s.line_url)}" target="_blank" rel="noopener" translate="no">LINE</a>`:''}
     <button type="button" class="btn ghost ${isFavS?'fav-on':''}" onclick="fav('store',${s.id},this)">${ic('heart',15)}</button>
-    <button type="button" class="btn" onclick="contactStore(${s.id},'${esc(L(s,'name')).replace(/'/g,'')}')">${ic('message',14)} ${t('chat_club')}</button>
-    ${s.reservation_ok?`<button type="button" class="btn" onclick="contactStore(${s.id},'${esc(L(s,'name')).replace(/'/g,'')}',null,'reservation')">${t('reserve')}</button>`:''}
+    ${conciergeLink('store',L(s,'name'))}
+    ${s.reservation_ok?conciergeLink('store',L(s,'name'),true):''}
   </div>`;
 }
 function tab(btn, name){
@@ -1236,7 +1234,7 @@ async function pageCast(id){
   ${c.others && c.others.length ? `<section class="sec"><h2><em>◆</em>${t('other_cast')}</h2><div class="list-grid">${c.others.map(castCardRail).join('')}</div></section>` : ''}
   </div>
   <div class="fixed-cta" data-cta="1"><button type="button" class="btn ghost ${isFavC?'fav-on':''}" onclick="fav('cast',${c.id},this)">${ic('heart',15)}</button>
-  <button type="button" class="btn" onclick="contactStore(${c.store_id},'${esc(c.display_name||c.name).replace(/'/g,'')}',${c.id})">${ic('message',14)} ${t('chat_cast')}</button>
+  ${conciergeLink('cast',c.display_name||c.name)}
   <button type="button" class="btn ghost" onclick="go('store',${c.store_id})">${t('visit_club')}</button></div>`;
 }
 /* ---- キャスト検索 (詳細フィルター) ---- */
@@ -1343,7 +1341,7 @@ async function pageEvent(id){
   <h2 style="margin-top:22px"><em>◆</em>${t('ev_about')}</h2>
   <div class="panel" style="white-space:pre-wrap">${esc(eventLocal(e,'desc'))}</div>
   <div class="row" style="max-width:420px"><button type="button" class="btn" onclick="go('store',${e.store_id})">${t('visit_club')}</button>
-  <button type="button" class="btn ghost" data-venue="${esc(e['store_name_'+LANG]||e.store_name_en||e.store_name_ja)}" onclick="contactStore(${Number(e.store_id)},this.dataset.venue)">${ic('message',14)} ${t('contact')}</button></div>
+  ${conciergeLink('store',e['store_name_'+LANG]||e.store_name_en||e.store_name_ja,false,'ghost')}</div>
   </section></div>`;
 }
 async function pageReviews(){ const rs = await API('/api/reviews'); const s = await API('/api/reviews/summary'); return `<div class="wrap">${backBtn()}<section class="sec"><h2><em>◆</em>${t('reviews')}</h2><div style="display:flex;align-items:baseline;gap:12px;margin-top:10px"><span class="big-rating">${s.avg}</span><span class="stars" style="font-size:20px">${stars(s.avg)}</span><span style="color:var(--sub)">(${s.cnt})</span></div>
@@ -1387,43 +1385,13 @@ function fav(type, id, btn){
     }
   });
 }
-function contactStore(storeId, name, castId, kind){
-  if (needLogin()) return;
-  const isResv = kind === 'reservation';
-  const isCast = !!castId;
-  const title = isResv ? t('reservation') : (isCast ? t('chat_cast') : t('chat_club'));
-  modal(`<h3>${esc(name)}</h3>
-    <div style="font-size:12px;color:var(--gold2);margin-bottom:10px">${title}</div>
-    ${isResv?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-      <label style="flex:1;min-width:120px;font-size:11px;color:var(--sub)"><b style="color:var(--gold)">${t('select_date')}</b><input type="date" id="rsv-d" class="dt-ph" data-ph="${t('select_date')}" placeholder="${t('select_date')}" style="width:100%;margin-top:3px" min="${new Date().toISOString().slice(0,10)}" onclick="this.showPicker&&this.showPicker()" onchange="this.classList.toggle('has-val',!!this.value)" oninput="this.classList.toggle('has-val',!!this.value)"></label>
-      <label style="flex:1;min-width:110px;font-size:11px;color:var(--sub)">${t('select_time')}<select id="rsv-t" style="width:100%;margin-top:3px"><option value="">— ${t('select_time')} —</option>${(()=>{const a=[];for(let i=0;i<9;i++){const h=20+Math.floor(i/2),m=i%2?'30':'00';a.push(h+':'+m);}return a;})().map(x=>`<option value="${x}">${x}</option>`).join('')}</select></label>
-      <label style="flex:0 0 100px;font-size:11px;color:var(--sub)">${t('select_people')}<select id="rsv-p" style="width:100%;margin-top:3px"><option value="">— ${t('select_people')} —</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n}${t('people_unit')}</option>`).join('')}</select></label></div>`:''}
-    <div class="field" style="margin-top:10px"><label>${t('message')} (${LANG.toUpperCase()})</label><textarea id="msgbody" rows="4" placeholder="Hello! I'd like to visit tonight."></textarea></div>
-    <button type="button" class="btn" style="width:100%" onclick="sendMsg(${storeId},${castId||null},this,'${kind||''}')">${ic('send',14)} ${t('send')}</button>
-    <p style="font-size:11px;color:var(--sub);margin-top:11px">${t('translated')}</p>`);
-  const ta = document.getElementById('msgbody'); if (ta) ta.focus();
-}
-function sendMsg(storeId, castId, btn, kind){
-  const body = document.getElementById('msgbody').value.trim(); if (!body) return;
-  const payload = { store_id: storeId, cast_id: castId, body, kind: kind === 'reservation' ? 'reservation' : (castId ? 'cast_chat' : 'store_chat') };
-  if (kind === 'reservation') {
-    const rd = (document.getElementById('rsv-d')||{}).value || '';
-    const rt = (document.getElementById('rsv-t')||{}).value || '';
-    const rp = parseInt((document.getElementById('rsv-p')||{}).value || '', 10);
-    if (!rd || !rt || !rp || rp < 1 || rp > 10) { toast(t('select_date') + ' / ' + t('select_time') + ' / ' + t('select_people')); return; }
-    payload.resv_date = rd; payload.resv_time = rt; payload.resv_people = rp;
-  }
-  btn.disabled = true;
-  API('/api/messages', { method:'POST', body: JSON.stringify(payload) })
-    .then(r => {
-      if (r.error) {
-        btn.disabled = false;
-        if (r.error === 'unauthorized') { btn.closest('.modal').remove(); toast(t('need_login_chat')); loginModal(); return; }
-        return toast(r.error);
-      }
-      btn.closest('.modal').remove();
-      toast(kind === 'reservation' ? t('resv_sent') : t('msg_sent'));
-    });
+function conciergeLink(target,name,booking=false,style=''){
+  const labels={ja:['TNGに相談する','予約を相談'],en:['Contact TNG','Booking inquiry'],zh:['咨询 TNG','咨询预订']};
+  const q=new URLSearchParams({lang:LANG,target});
+  if(name) q.set('name',String(name).slice(0,160));
+  if(booking) q.set('booking','1');
+  const title=(labels[LANG]||labels.en)[booking?1:0];
+  return `<a class="btn ${style}" onclick="event.stopPropagation()" href="/contact.html?${esc(q.toString())}">${booking?'':ic('message',14)+' '}${title}</a>`;
 }
 /* 口コミ: 店舗選択ピッカー → 投稿モーダル (店舗/キャスト両対応) */
 async function reviewPicker(){

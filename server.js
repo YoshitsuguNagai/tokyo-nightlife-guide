@@ -279,17 +279,10 @@ app.post('/api/favorites', auth, (req, res) => {
   res.json({ favorited: true });
 });
 app.post('/api/coupons/:id/get', (req, res) => res.status(410).json({ error: 'coupons discontinued' }));
-app.post('/api/messages', auth, async (req, res) => {
-  const { store_id, cast_id, body, kind, resv_date, resv_time, resv_people } = req.body;
-  if (!store_id || !body) return res.status(400).json({ error: 'missing fields' });
-  const lang = req.user.language || 'en';
-  const mkind = clean(kind || (cast_id ? 'cast_chat' : 'store_chat'));
-  db.prepare(`INSERT INTO messages (user_id,store_id,cast_id,direction,body,lang_original,body_ja,body_en,body_zh,kind,resv_date,resv_time,resv_people) VALUES (?,?,?,'user_to_store',?,?,?,?,?,?,?,?,?,?)`)
-    .run(req.user.id, int(store_id), int(cast_id) || null, clean(body), lang, mkind, clean(resv_date||''), clean(resv_time||''), int(resv_people) || null,
-      await translateText(body, lang, 'ja'), await translateText(body, lang, 'en'), await translateText(body, lang, 'zh'));
-  const cid = convId(req.user.id, int(store_id), int(cast_id));
-  db.prepare('UPDATE messages SET conversation_id=? WHERE id=last_insert_rowid()').run(cid);
-  res.json({ ok: true });
+// New customer inquiries go to the TNG concierge contact page.
+app.post('/api/messages', (_req, res) => {
+  res.set('Cache-Control','no-store');
+  res.status(410).json({error:'direct_messaging_discontinued',contact_url:'/contact.html'});
 });
 /* 会話スレッド取得 (本人 or 権限者のみ) */
 app.get('/api/messages/thread', auth, (req, res) => {
@@ -444,6 +437,7 @@ app.post('/api/admin/:table', auth, staffOnly, (req, res) => {
   if (!cols) return res.status(404).json({ error: 'unknown table' });
   const tbl = req.params.table, u = req.user;
   if (tbl === 'users' && u.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
+  if (tbl === 'messages' && u.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
   if (tbl === 'settings' && u.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
   if (tbl === 'users') { // 初期パスワード設定（招待リンクは停止中）
     const b = req.body;
@@ -474,6 +468,7 @@ app.put('/api/admin/:table/:id', auth, staffOnly, (req, res) => {
   if (!cols) return res.status(404).json({ error: 'unknown table' });
   const tbl = req.params.table, u = req.user, rid = req.params.id;
   if (tbl === 'users' && u.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
+  if (tbl === 'messages' && u.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
   if (tbl === 'settings' && u.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
   if (u.role !== 'admin' && owns[tbl] && !owns[tbl](u, int(rid))) return res.status(403).json({ error: 'forbidden' });
   if (u.role === 'cast' && tbl !== 'casts' && tbl !== 'reviews') return res.status(403).json({ error: 'forbidden' });
@@ -500,7 +495,7 @@ app.delete('/api/admin/:table/:id', auth, staffOnly, (req, res) => {
   db.prepare(`DELETE FROM ${req.params.table} WHERE ${keyCol}=?`).run(req.params.id);
   res.json({ ok: true });
 });
-app.post('/api/admin/messages/:id/reply', auth, staffOnly, async (req, res) => {
+app.post('/api/admin/messages/:id/reply', auth, adminOnly, async (req, res) => {
   const m = db.prepare('SELECT * FROM messages WHERE id=?').get(int(req.params.id));
   if (!m) return res.status(404).json({ error: 'not found' });
   const body = clean(req.body.body), lang = clean(req.body.lang || 'ja');
