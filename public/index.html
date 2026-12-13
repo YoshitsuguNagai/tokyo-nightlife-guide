@@ -259,6 +259,16 @@ input[type="date"].dt-ph.has-val::before{content:none}
 .venue-logo-effects{position:absolute;pointer-events:none;width:0;height:0}
 .store-rail .ovl-txt.cr .store-card-name h3,.list-grid .ovl-txt.cr .store-card-name h3{min-width:0;margin:0;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 body:has(#app .fixed-cta a[href^="/contact.html?"]) .footer-consult{display:none!important}
+.tng-hero-cta{position:relative;margin-top:15px;min-height:44px}
+.hero p{max-width:570px;margin-inline:auto;line-height:1.65}
+@media(max-width:540px){.hero{padding:44px 17px 35px}.hero h1{font-size:clamp(25px,7vw,32px)} }
+.visit-prices{margin:0 0 18px}
+.visit-prices h3{margin:0 0 10px;font-size:17px}
+.visit-price-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.visit-price-grid>div{border:1px solid var(--line);border-radius:12px;padding:13px;background:var(--bg2)}
+.visit-price-grid p{margin:7px 0 0;line-height:1.55;overflow-wrap:anywhere}
+.visit-price-grid .btn{margin-top:10px}
+@media(max-width:540px){.visit-price-grid{grid-template-columns:1fr}}
 </style>
 <link rel="sitemap" type="application/xml" href="https://tokyo-nightlife-guide.onrender.com/guides-sitemap.xml">
 <link rel="stylesheet" href="/assets/concierge.css"><script src="/assets/concierge.js" defer></script>
@@ -317,7 +327,7 @@ const ic = (n, s) => `<svg class="ic" width="${s||17}" height="${s||17}" viewBox
 /* ================= i18n ================= */
 const I = {
  en:{home_jump:'Back to Home',people_unit:'',select_date:'Date',select_time:'Time',select_people:'Guests',find_club:'Find a Club',find_girl:'Find a Cast',reviews:'Reviews',events:'Events',coupons:'Coupons',blog:'Blog',home:'Home',back:'Back',
-  hero1:'Discover <em>Tokyo</em> Nightlife',hero2:'Find the Best Clubs, Hostess Clubs & Nightlife Experiences in Tokyo',
+  hero1:'Your <em>Tokyo Nightlife</em> Concierge',hero2:'Tell us your date, party size and budget. TNG will suggest venues, check availability and help arrange your reservation.',
   where:'Where do you want to go?',search:'Search',area:'Area',genre:'Genre',budget:'Budget',all:'All',
   g_cabaret:'Cabaret Club',g_lounge:'Lounge',g_club:'Club',
   b1:'Up to ¥50,000',b2:'¥50,000 – ¥100,000',b3:'¥100,000+',
@@ -341,7 +351,7 @@ const I = {
   chat_club:'Chat with Club',reservation:'Reservation',need_login_chat:'Please log in to use chat.',resv_sent:'Reservation request sent',inquiry:'Inquiry',fav_add:'Added to favorites',fav_del:'Removed from favorites',fav_stores:'Favorite Clubs',fav_casts:'Favorite Cast',coupon_expired:'Expired',resv_date:'Preferred date',resv_time:'Preferred time',resv_people:'Guests',view_coupon:'View Coupon',chat_cast:'Chat with Cast',rv_min:'Please write at least 200 characters.',rv_ph:'Please describe the atmosphere, service, pricing and highlights in 200+ characters.',forgot:'Forgot password?',reset_sent:'Reset link issued. (Email sending requires SMTP setup - see README)',reset_done:'Password updated. Please log in.',new_pw:'New password (8+ chars)',set_pw:'Set Password',reply_from_store:'Reply from the Club',reply_from_cast:'Reply from the Cast',reply_from_site:'Reply from Tokyo Nightlife Guide',reply_ph:'Write a reply...',
   h1:'Under 150cm',h2:'150 – 159cm',h3:'160 – 169cm',h4:'170cm+',f_lang:'Languages',f_style_type:'Type',f_body_style:'Style'},
  ja:{home_jump:'ホームに戻る',people_unit:'名',select_date:'日にち',select_time:'時間',select_people:'人数',find_club:'お店を探す',find_girl:'キャストを探す',reviews:'口コミ',events:'イベント',coupons:'クーポン',blog:'ブログ',home:'ホーム',back:'戻る',
-  hero1:'東京の<em>夜</em>を、発見する',hero2:'東京のベストクラブ・キャバクラ・ナイトライフ体験を見つけよう',
+  hero1:'東京の<em>ナイトライフ</em>を、TNGに相談',hero2:'日時・人数・ご予算をお聞かせください。TNGがお店選びから、空き状況の確認、予約の調整までお手伝いします。',
   where:'どこへ行きますか?',search:'検索',area:'エリア',genre:'ジャンル',budget:'予算',all:'すべて',
   g_cabaret:'キャバクラ',g_lounge:'ラウンジ',g_club:'クラブ',
   b1:'〜50,000円',b2:'50,000円〜100,000円',b3:'100,000円以上',
@@ -365,7 +375,7 @@ const I = {
   chat_club:'お店とチャット',reservation:'予約希望',need_login_chat:'チャットを利用するにはログインしてください',resv_sent:'予約希望を送信しました',inquiry:'問い合わせ',fav_add:'お気に入りに追加しました',fav_del:'お気に入りから削除しました',fav_stores:'お気に入り店舗',fav_casts:'お気に入りキャスト',coupon_expired:'期限切れ',resv_date:'希望日',resv_time:'希望時間',resv_people:'人数',view_coupon:'クーポン詳細',chat_cast:'キャストとチャット',rv_min:'口コミは200文字以上で入力してください。',rv_ph:'お店の雰囲気、接客、料金、良かった点などを200文字以上で詳しくご記入ください。',forgot:'パスワードを忘れた方',reset_sent:'再設定リンクを発行しました。(メール送信はSMTP設定が必要です。README参照)',reset_done:'パスワードを更新しました。ログインしてください。',new_pw:'新しいパスワード（8文字以上）',set_pw:'設定する',reply_from_store:'店舗からの返信',reply_from_cast:'キャストからの返信',reply_from_site:'Tokyo Nightlife Guideからの返信',reply_ph:'返信を入力...',
   h1:'150cm未満',h2:'150〜159cm',h3:'160〜169cm',h4:'170cm以上',f_lang:'言語',f_style_type:'系統',f_body_style:'スタイル'},
  zh:{home_jump:'返回首页',people_unit:'位',select_date:'日期',select_time:'时间',select_people:'人数',find_club:'查找店铺',find_girl:'查找公关',reviews:'评价',events:'活动',coupons:'优惠券',blog:'博客',home:'首页',back:'返回',
-  hero1:'探索<em>东京</em>夜生活',hero2:'寻找东京最好的俱乐部、夜总会和夜生活体验',
+  hero1:'您的<em>东京夜生活</em>礼宾顾问',hero2:'告诉我们日期、人数和预算。TNG 会为您推荐店铺、确认空位并协助安排预订。',
   where:'您想去哪里?',search:'搜索',area:'区域',genre:'类型',budget:'预算',all:'全部',
   g_cabaret:'夜总会',g_lounge:'酒廊',g_club:'俱乐部',
   b1:'〜50,000日元',b2:'50,000〜100,000日元',b3:'100,000日元以上',
@@ -664,9 +674,9 @@ const MAIN_FLOOR_ESTIMATES = {
     "min": 21000,
     "time": 60,
     "band": "",
-    "ja": "税込16,500円＋税抜セット15,000円の30%（4,500円）で試算。サービス料への課税・端数処理は公式料金表に明記がないため、TNGにご確認ください。",
-    "en": "Estimate: ¥16,500 including tax plus 30% of the ¥15,000 pre-tax set (¥4,500). Ask TNG to confirm how tax on the service charge and rounding are handled.",
-    "zh": "含税16,500日元，加上未税套餐15,000日元的30%（4,500日元）。服务费的税费及取整方式请向TNG确认。"
+    "ja": "税込16,500円＋税抜セット15,000円の30%（4,500円）で試算。23:30以降の入店と同伴での来店は90分制。サービス料への課税・端数処理や対象時間帯の総額はTNGにご確認ください。",
+    "en": "Estimate: ¥16,500 including tax plus 30% of the ¥15,000 pre-tax set (¥4,500). Entry from 23:30 or arrival with a hostess (dōhan) is on a 90-minute set. Ask TNG to confirm the total for your time, including tax and rounding on the service charge.",
+    "zh": "含税16,500日元，加上未税套餐15,000日元的30%（4,500日元）。23:30起入场或与公关同伴到店采用90分钟套餐。该时段总价及服务费的税费与取整方式请向 TNG 确认。"
   }
 };
 const MAIN_FLOOR_NOTE = {
@@ -685,6 +695,19 @@ function venuePriceDetails(s) {
   const band = rate.band ? ' · ' + rate.band : '';
   const heading = {ja:'1名・'+rate.time+'分'+band,en:'Per guest · '+rate.time+' min'+band,zh:'每位 · '+rate.time+'分钟'+band};
   return '<br><small>'+esc(heading[LANG] || heading.en)+'<br>'+esc(rate[LANG] || rate.en)+'<br>'+esc(MAIN_FLOOR_NOTE[LANG] || MAIN_FLOOR_NOTE.en)+'</small>';
+}
+const VISIT_PRICE_COPY = {
+  ja:{heading:'来店シーン別の料金',main:'メイン席・1名',vip:'VIP個室・2名で利用する場合',vipNote:'個室料、利用時間、最低利用人数や追加料金はお店・日時で変わります。人数と日時をTNGにお伝えいただければ、空き状況と2名分の総額を確認します。',unknown:'この条件の料金はTNGへご相談ください。'},
+  en:{heading:'Pricing by type of visit',main:'Main floor · 1 guest',vip:'Private VIP room · 2 guests',vipNote:'Room fees, set length, minimum party size and extras vary. Tell TNG your date and party size so we can check availability and the total for two.',unknown:'Ask TNG for the price for this visit.'},
+  zh:{heading:'按到店场景查看费用',main:'普通主厅 · 1位',vip:'VIP包间 · 2位',vipNote:'包间费、套餐时长、最低人数及附加费用因店铺和到店时间而异。请告知 TNG 日期和人数，我们会确认是否有空位及两位的总费用。',unknown:'此场景的费用请向 TNG 咨询。'}
+};
+function visitPriceOptions(s) {
+  const c=VISIT_PRICE_COPY[LANG] || VISIT_PRICE_COPY.en;
+  const rate=venueEstimate(s);
+  return `<section class="visit-prices" aria-label="${esc(c.heading)}"><h3>${esc(c.heading)}</h3><div class="visit-price-grid">
+    <div><strong>${esc(c.main)}</strong><p>${esc(rate?detailBudget(s):c.unknown)}${rate?venuePriceDetails(s):''}</p></div>
+    <div><strong>${esc(c.vip)}</strong><p>${esc(c.vipNote)}</p>${conciergeLink('store',L(s,'name'),true,'sm ghost')}</div>
+  </div></section>`;
 }
 function venueBudgetLabel() {
   return ({ja:'料金目安（税・サービス料込）',en:'Estimated price (tax & service included)',zh:'参考价（含税及服务费）'})[LANG];
@@ -906,10 +929,36 @@ function castCard(c){
       <div class="meta" style="margin-top:6px">${esc(L(c,'recommend'))}</div>
     </div></div>`;
 }
+const REVIEW_COPY = {
+ ja:{rating:'評価',choose:'星を選ぶ',name:'公開ニックネーム（任意）',title:'タイトル（任意）',body:'口コミ本文',lang:'口コミを書く言語',hint:'雰囲気や接客など、ひとことからどうぞ。',notice:'承認後に公開されます。個人情報は書かないでください。公開後、読者は外部サービスによる自動翻訳を表示できます。',error:'投稿できませんでした。入力内容を確認して、もう一度お試しください。',translate:'自動翻訳を見る',machine:'自動翻訳',original:'原文を見る',unavailable:'翻訳できませんでした。原文を表示しています。',empty:'まだ口コミはありません。'},
+ en:{rating:'Rating',choose:'Choose a rating',name:'Public nickname (optional)',title:'Title (optional)',body:'Review',lang:'Review language',hint:'A quick note about the atmosphere or service is enough.',notice:'Reviews go live after approval. Please omit personal information. Readers can request a machine translation through an external service after publication.',error:'Couldn’t submit the review. Check your entries and try again.',translate:'See machine translation',machine:'Machine translation',original:'See original',unavailable:'Translation unavailable. Showing the original.',empty:'No reviews yet.'},
+ zh:{rating:'评分',choose:'请选择星级',name:'公开昵称（选填）',title:'标题（选填）',body:'点评正文',lang:'点评语言',hint:'简单说说店内氛围或服务即可。',notice:'点评审核后公开。请勿填写个人信息。公开后，读者可以通过外部服务查看机器翻译。',error:'未能提交点评，请检查填写内容后重试。',translate:'查看机器翻译',machine:'机器翻译',original:'查看原文',unavailable:'暂时无法翻译，已显示原文。',empty:'暂无点评。'}
+};
+const REVIEW_BODY_MAX = 1500;
+const reviewCopy = () => REVIEW_COPY[LANG] || REVIEW_COPY.en;
+async function toggleReviewTranslation(btn,id){
+  const card=btn.closest('.review'), title=card.querySelector('[data-review-title]'), body=card.querySelector('[data-review-body]');
+  const notice=card.querySelector('[data-review-notice]');
+  const c=reviewCopy(), lang=LANG;
+  if(btn.dataset.translated==='1'){
+    title.textContent=title.dataset.original; body.textContent=body.dataset.original;
+    btn.dataset.translated='0'; btn.textContent=c.translate; notice.textContent=''; return;
+  }
+  btn.disabled=true; notice.textContent='';
+  try{
+    const r=await API('/api/reviews/'+id+'/translation?lang='+encodeURIComponent(lang));
+    if(!card.isConnected || LANG!==lang) return;
+    if(r.error || !r.body){notice.textContent=c.unavailable;return;}
+    title.textContent=r.title||''; body.textContent=r.body;
+    btn.dataset.translated='1'; btn.textContent=c.original; notice.textContent=c.machine;
+  }catch{if(card.isConnected&&LANG===lang)notice.textContent=c.unavailable;}
+  finally{btn.disabled=false;}
+}
 function reviewCard(r){
   return `<div class="review"><div class="h"><span class="stars">${stars(r.rating)}</span><span class="who">${esc(r.author_name)} · ${esc((r.created_at||'').slice(0,10))}</span></div>
-    ${r.title?`<div style="font-weight:700;margin-top:7px">${esc(r.title)}</div>`:''}
-    <div style="color:#cfc9bb;margin-top:5px;font-size:13px">${esc(r.body)}</div>
+    <div data-review-title data-original="${esc(r.title)}" style="font-weight:700;margin-top:7px">${esc(r.title)}</div>
+    <div data-review-body data-original="${esc(r.body)}" style="color:#cfc9bb;margin-top:5px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.body)}</div>
+    ${Number.isSafeInteger(r.id)&&r.language!==LANG&&REVIEW_COPY[r.language]&&r.body?`<button type="button" class="btn sm ghost" style="margin-top:9px" onclick="toggleReviewTranslation(this,${r.id})">${esc(reviewCopy().translate)}</button> <small role="status" data-review-notice></small>`:''}
     ${r.store_name_en?`<div class="meta" style="margin-top:7px">${ic('home',12)} ${esc(r['store_name_'+LANG]||r.store_name_en)}</div>`:''}
     ${r.reply_body?`<div style="margin-top:10px;background:var(--bg3);border-left:2px solid var(--gold);border-radius:0 8px 8px 0;padding:10px 12px"><div style="font-size:11px;color:var(--gold2);margin-bottom:4px">${r.reply_role==='store'?t('reply_from_store'):r.reply_role==='cast'?t('reply_from_cast'):t('reply_from_site')} · ${esc(r.reply_by||'')}</div><div style="font-size:13px;color:#d9d4c7">${esc(r.reply_body)}</div></div>`:''}</div>`;
 }
@@ -982,9 +1031,9 @@ const SCENE_VENUES = [
     zh:'设有包间，另有独立的 Hanare VIP 包间。'}}
 ];
 const SCENE_COPY = {
-  ja:{title:'シーンで選ぶ',room:'個室で過ごす',intro:'大切な方とのひとときに。六本木で個室のあるお店を選びました。',note:'定員・空き状況・個室料金は、予約前に店舗へご確認ください。',image:'店内写真',details:'店舗詳細',gallery:'公式の個室写真'},
-  en:{title:'Choose by Occasion',room:'An Evening in a Private Room',intro:'Explore Roppongi venues with private rooms for an evening with your guests.',note:'Confirm room capacity, availability and any private-room fees with the venue before booking.',image:'Venue interior',details:'Venue Details',gallery:'Official Room Photos'},
-  zh:{title:'按场景挑选',room:'在私密包间度过一晚',intro:'与重要宾客共享夜晚，看看六本木设有包间的店铺。',note:'预订前请向店铺确认包间人数上限、空位及包间费用。',image:'店内实景',details:'店铺详情',gallery:'官方包间照片'}
+  ja:{title:'シーンで選ぶ',room:'個室で過ごす',intro:'大切な方とのひとときに。六本木で個室のあるお店を選びました。',note:'個室の定員・空き状況・料金はTNGにご相談ください。TNGが店舗に確認し、予約を調整します。',image:'店内写真',details:'店舗詳細',gallery:'公式の個室写真'},
+  en:{title:'Choose by Occasion',room:'An Evening in a Private Room',intro:'Explore Roppongi venues with private rooms for an evening with your guests.',note:'Ask TNG about room capacity, availability and fees. We’ll check with the venue and help arrange your booking.',image:'Venue interior',details:'Venue Details',gallery:'Official Room Photos'},
+  zh:{title:'按场景挑选',room:'在私密包间度过一晚',intro:'与重要宾客共享夜晚，看看六本木设有包间的店铺。',note:'请向 TNG 咨询包间人数上限、空位及费用。我们会向店铺确认并协助安排预订。',image:'店内实景',details:'店铺详情',gallery:'官方包间照片'}
 };
 const SCENE_TABS = ['rooms','celebrations','birthdays'];
 let sceneTab = SCENE_TABS[0];
@@ -1115,7 +1164,7 @@ async function pageHome(){
   const [areas, stores, casts, events, birthdays, reviews, blogs, summary] = await Promise.all([
     API('/api/areas'), API('/api/stores'), API('/api/casts?popular=1'),
     API('/api/events?when=today'), API('/api/events?when=upcoming&category=birthday'), API('/api/reviews'), API('/api/blogs'), API('/api/reviews/summary')]);
-  return `<section class="hero"><h1>${t('hero1')}</h1><p>${t('hero2')}</p><a class="tng-invite" data-tng-invite hidden></a><div class="rule"></div></section>
+  return `<section class="hero"><h1>${t('hero1')}</h1><p>${t('hero2')}</p>${conciergeLink('general','',false,'tng-hero-cta')}<div class="rule"></div></section>
   <div class="wrap"><div class="searchbox">
     <input type="text" id="sq" placeholder="${t('where')}" onkeydown="if(event.key==='Enter')doSearch('sq','sa','sg','sb')">
     <div class="filters">
@@ -1131,7 +1180,7 @@ async function pageHome(){
   ${homeTonight(events)}
   ${homePrivateRooms(stores,Array.isArray(birthdays)?birthdays:[])}
   <section class="sec" id="latest-reviews"><h2><em>◆</em>${t('latest_rev')}</h2><div style="display:flex;align-items:baseline;gap:12px;margin-top:10px"><span class="big-rating">${summary.avg}</span><span class="stars" style="font-size:20px">${stars(summary.avg)}</span><span style="color:var(--sub)">(${summary.cnt})</span></div>
-    <div style="margin-top:12px">${reviews.slice(0,3).map(reviewCard).join('')||`<div class="empty">—</div>`}
+    <div style="margin-top:12px">${reviews.slice(0,3).map(reviewCard).join('')||`<div class="empty">${esc(reviewCopy().empty)}</div>`}
     <div style="margin-top:16px"><button type="button" class="btn ghost" onclick="reviewPicker()">${ic('pen',14)} ${t('write_review')}</button></div></section>
   <section class="sec"><h2><em>◆</em>${t('guide')}</h2><div class="grid">${blogs.slice(0,3).map(guideCard).join('')}</div></section>
   <section class="sec" style="text-align:center;padding:34px 0"><h2 style="font-size:27px">${t('find_perfect')}</h2><button type="button" class="btn" style="margin-top:16px;padding:15px 44px" onclick="go('stores')">${t('find_club')}</button></section>
@@ -1323,9 +1372,9 @@ async function pageStore(id){
   </div>
   <div class="panel" id="p-about">
     <p>${esc(L(s,'desc'))}</p>
+    ${visitPriceOptions(s)}
     <dl class="kv" style="margin-top:18px">
       <dt>${t('hours')}</dt><dd>${esc(translateDetail(s.open_hours,'hours'))}</dd><dt>${t('closed')}</dt><dd>${esc(translateDetail(s.closed_days,'closed'))}</dd>
-      <dt>${venueEstimate(s)?venueBudgetLabel():t('price')}</dt><dd>${esc(detailBudget(s))}${venuePriceDetails(s)}</dd>
       <dt>${t('charge')}</dt><dd>${esc(translateDetail(s.charge,'cost'))}</dd><dt>${t('fee')}</dt><dd>${esc(translateDetail(s.service_fee,'cost'))}</dd>
       <dt>${t('pay')}</dt><dd>${esc(translateDetail(s.payment_methods,'pay'))}</dd><dt>${t('cast')}</dt><dd>${castCount(Number(s.cast_count)>0?Number(s.cast_count):s.casts.length)}</dd>
     </dl></div>
@@ -1569,33 +1618,40 @@ async function reviewPicker(){
 }
 function reviewModal(storeId, castId, targetName){
   document.querySelectorAll('.modal').forEach(m => m.remove());
+  const c=reviewCopy();
   modal(`<h3>${ic('pen',16)} ${castId ? t('rv_cast') : t('rv_store')}</h3>
     <div style="font-size:12px;color:var(--gold2);margin-bottom:10px">${esc(targetName||'')}</div>
-    <div class="field"><label>★</label><select id="rv-r">${[5,4,3,2,1].map(n=>`<option>${n}</option>`).join('')}</select></div>
-    <div class="field"><label>Name</label><input id="rv-n" value="${esc(ME?ME.name:'')}"></div>
-    <div class="field"><label>Title</label><input id="rv-t"></div>
-    <div class="field"><label>Review</label><textarea id="rv-b" rows="5" placeholder="${t('rv_ph')}" oninput="rvCount()" onblur="if(this.value.trim().length>0&&this.value.trim().length<200)document.getElementById('rv-err').style.display='block'"></textarea>
-    <div id="rv-c" style="font-size:11px;color:var(--sub);text-align:right;margin-top:4px">0 / 200</div></div>
-    <div id="rv-err" style="font-size:12px;color:#e08080;display:none;margin-bottom:8px">${t('rv_min')}</div>
+    <div class="field"><label for="rv-r">${esc(c.rating)}</label><select id="rv-r" onchange="rvCount()"><option value="">${esc(c.choose)}</option>${[5,4,3,2,1].map(n=>`<option value="${n}">${'★'.repeat(n)} (${n})</option>`).join('')}</select></div>
+    <div class="field"><label for="rv-n">${esc(c.name)}</label><input id="rv-n" maxlength="60"></div>
+    <div class="field"><label for="rv-t">${esc(c.title)}</label><input id="rv-t" maxlength="120"></div>
+    <div class="field"><label for="rv-lang">${esc(c.lang)}</label><select id="rv-lang">${Object.entries({ja:'日本語',en:'English',zh:'中文'}).map(([v,n])=>`<option value="${v}" ${v===LANG?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="field"><label for="rv-b">${esc(c.body)}</label><textarea id="rv-b" rows="3" maxlength="${REVIEW_BODY_MAX}" placeholder="${esc(c.hint)}" oninput="rvCount()"></textarea>
+    <div id="rv-c" style="font-size:11px;color:var(--sub);text-align:right;margin-top:4px">0 / ${REVIEW_BODY_MAX}</div></div>
+    <p style="font-size:12px;color:var(--sub);margin:0 0 12px">${esc(c.notice)}</p>
+    <div id="rv-err" role="alert" hidden style="font-size:12px;color:#e08080;margin-bottom:8px">${esc(c.error)}</div>
     <button type="button" class="btn" id="rv-btn" style="width:100%;opacity:.45" disabled onclick="submitReview(${storeId},${castId||null},this)">${t('submit')}</button>`);
 }
 function rvCount(){
-  const n = (document.getElementById('rv-b').value||'').trim().length;
-  const c = document.getElementById('rv-c'), b = document.getElementById('rv-btn'), e = document.getElementById('rv-err');
-  c.textContent = n + ' / 200' + (n >= 200 ? ' ✓' : '');
-  c.style.color = n >= 200 ? 'var(--gold2)' : 'var(--sub)';
-  const ok = n >= 200; b.disabled = !ok; b.style.opacity = ok ? '1' : '.45';
-  if (e) e.style.display = 'none';
+  const n=document.getElementById('rv-b').value.trim().length;
+  const b=document.getElementById('rv-btn');
+  document.getElementById('rv-c').textContent=n+' / '+REVIEW_BODY_MAX;
+  const ok=n>0 && n<=REVIEW_BODY_MAX && !!document.getElementById('rv-r').value;
+  b.disabled=!ok; b.style.opacity=ok?'1':'.45';
+  document.getElementById('rv-err').hidden=true;
 }
-function submitReview(storeId, castId, btn){
-  if (btn.disabled) return;
-  const body = document.getElementById('rv-b').value.trim();
-  if (body.length < 200) { document.getElementById('rv-err').style.display = 'block'; return; }
-  btn.disabled = true; btn.textContent = '...';
-  API('/api/reviews',{method:'POST',body:JSON.stringify({ store_id: storeId, cast_id: castId,
-    rating:+document.getElementById('rv-r').value, author_name:document.getElementById('rv-n').value,
-    title:document.getElementById('rv-t').value, body:document.getElementById('rv-b').value, language:LANG })})
-  .then(r=>{ if (r.error) { btn.disabled = false; btn.textContent = t('submit'); document.getElementById('rv-err').style.display = 'block'; return; } btn.closest('.modal').remove(); toast(t('review_saved')); });
+async function submitReview(storeId,castId,btn){
+  if(btn.disabled)return;
+  const field=id=>document.getElementById('rv-'+id).value;
+  const payload={store_id:storeId,cast_id:castId,rating:Number(field('r')),author_name:field('n'),title:field('t'),body:field('b').trim(),language:field('lang')};
+  btn.disabled=true; btn.textContent='…';
+  try{
+    const result=await API('/api/reviews',{method:'POST',body:JSON.stringify(payload)});
+    if(!result.ok)throw Error('not saved');
+    btn.closest('.modal')?.remove(); toast(t('review_saved'));
+  }catch{
+    if(!btn.isConnected)return;
+    btn.textContent=t('submit'); rvCount(); document.getElementById('rv-err').hidden=false;
+  }
 }
 function pwToggle(id, btn){ const el = document.getElementById(id); const show = el.type === 'password'; el.type = show ? 'text' : 'password'; btn.innerHTML = ic(show ? 'eyeOff' : 'eye', 17); }
 function loginModal(){

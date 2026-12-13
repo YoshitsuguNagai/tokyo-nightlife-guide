@@ -22,7 +22,7 @@ if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 /* ---------- 簡易翻訳 (本番は翻訳APIに差替え。README参照) ---------- */
 /* ---------- 翻訳 (DeepL優先・未設定時はキー不要のGoogle翻訳endpointにフォールバック) ---------- */
 const TR_CACHE = new Map();
-async function translateText(text, from, to) {
+async function translateText(text, from, to, strict = false) {
   text = String(text || '').trim();
   if (!text) return '';
   if (from === to) return text;
@@ -39,14 +39,24 @@ async function translateText(text, from, to) {
   }
   // 2) Google 翻訳の無料公開エンドポイント（キー不要・best effort）
   try {
-    const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + encodeURIComponent(from)
-      + '&tl=' + encodeURIComponent(to === 'zh' ? 'zh-CN' : to) + '&dt=t&q=' + encodeURIComponent(text.slice(0, 4000));
-    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(10000) }).then(r => r.json());
-    if (Array.isArray(r) && Array.isArray(r[0])) {
+    const parts = strict ? text.match(/[\s\S]{1,450}/gu) : [text.slice(0, 4000)];
+    const signal = AbortSignal.timeout(10000), translated = [];
+    for (const part of parts) {
+      const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + encodeURIComponent(from)
+        + '&tl=' + encodeURIComponent(to === 'zh' ? 'zh-CN' : to) + '&dt=t&q=' + encodeURIComponent(part);
+      const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal }).then(r => r.json());
+      if (!Array.isArray(r) || !Array.isArray(r[0])) break;
       const out = r[0].map(seg => (seg && seg[0]) || '').join('').trim();
-      if (out && out !== text) return out;
+      if (!out) break;
+      translated.push(out);
+    }
+    if (translated.length === parts.length) {
+      const out = translated.join(to === 'en' ? ' ' : '');
+      if (out && (strict || out !== text)) return out;
     }
   } catch (e) {}
+  // Public reviews must not be submitted to a shared translation memory.
+  if (strict) return '';
   // 3) MyMemory（キー不要の公開API・サーバーからの到達性が高い）
   try {
     const mmUrl = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text.slice(0, 500))
@@ -221,15 +231,47 @@ app.get('/api/reviews/summary', (req, res) => {
   res.json({ avg: r.avg || 0, cnt: r.cnt });
 });
 
-/* 口コミ投稿 (公開は管理者承認後) */
+/* Review publication still requires moderator approval. */
+const REVIEW_LANGS = new Set(['ja', 'en', 'zh']);
+const REVIEW_BODY_MAX = 1500;
 app.post('/api/reviews', (req, res) => {
-  const b = req.body;
-  if (!b.store_id || !b.body) return res.status(400).json({ error: 'missing fields' });
-  if (!b.cast_id && !b.store_id) return res.status(400).json({ error: 'missing fields' });
-  if (String(b.body || '').trim().length < 200) return res.status(400).json({ error: 'min_200' });
-  db.prepare(`INSERT INTO reviews (store_id,cast_id,user_id,author_name,rating,title,body,visit_date,language,status) VALUES (?,?,?,?,?,?,?,?,?,'pending')`)
-    .run(int(b.store_id) || null, int(b.cast_id) || null, int(b.user_id) || null, clean(b.author_name || 'Guest'), Math.min(5, Math.max(1, int(b.rating) || 5)), clean(b.title), clean(b.body), clean(b.visit_date), clean(b.language || 'en'));
+  const b = req.body || {};
+  const storeId = Number(b.store_id), castId = b.cast_id == null ? null : Number(b.cast_id);
+  const rating = Number(b.rating), body = typeof b.body === 'string' ? b.body.trim() : '';
+  if (!Number.isSafeInteger(storeId) || storeId < 1 || !Number.isInteger(rating) || rating < 1 || rating > 5 || !body || body.length > REVIEW_BODY_MAX || !REVIEW_LANGS.has(b.language))
+    return res.status(400).json({ error: 'invalid_review' });
+  if (!db.prepare("SELECT id FROM stores WHERE id=? AND status='published'").get(storeId)
+      || (castId !== null && (!Number.isSafeInteger(castId) || !db.prepare("SELECT id FROM casts WHERE id=? AND store_id=? AND status='published'").get(castId, storeId))))
+    return res.status(404).json({ error: 'review_target_not_found' });
+  db.prepare(`INSERT INTO reviews (store_id,cast_id,author_name,rating,title,body,language,status) VALUES (?,?,?,?,?,?,?,'pending')`)
+    .run(storeId, castId, clean(b.author_name).trim().slice(0,60) || 'Guest', rating, clean(b.title).trim().slice(0,120), body, b.language);
   res.json({ ok: true, message: 'pending_approval' });
+});
+
+// Translate only already-public text, never the nickname or a pending review.
+// Deduplicate parallel requests and cap provider load. Failed translations leave the original intact.
+const reviewTranslations = new Map(), reviewTranslationsPending = new Map();
+app.get('/api/reviews/:id/translation', async (req,res) => {
+  const id = Number(req.params.id), to = req.query.lang;
+  if (!Number.isSafeInteger(id) || id < 1 || !REVIEW_LANGS.has(to)) return res.status(400).json({error:'invalid_translation_request'});
+  const r = db.prepare("SELECT id,title,body,language FROM reviews WHERE id=? AND status='approved'").get(id);
+  if (!r) return res.status(404).json({error:'review_not_found'});
+  if (r.language === to || !REVIEW_LANGS.has(r.language)) return res.json({original:true});
+  const key = crypto.createHash('sha256').update(JSON.stringify([id,to,r.language,r.title,r.body])).digest('hex');
+  if (reviewTranslations.has(key)) return res.json(reviewTranslations.get(key));
+  if (!reviewTranslationsPending.has(key)) {
+    if (reviewTranslationsPending.size >= 6) return res.status(503).json({error:'translation_busy'});
+    const work = Promise.all([r.title ? translateText(r.title,r.language,to,true) : '', translateText(r.body,r.language,to,true)])
+      .then(([title,body]) => {
+        if (!body || (r.title && !title)) return {error:'translation_unavailable'};
+        const result = {title,body}; reviewTranslations.set(key,result);
+        if (reviewTranslations.size > 250) reviewTranslations.delete(reviewTranslations.keys().next().value);
+        return result;
+      }).catch(() => ({error:'translation_unavailable'}))
+      .finally(() => reviewTranslationsPending.delete(key));
+    reviewTranslationsPending.set(key,work);
+  }
+  res.json(await reviewTranslationsPending.get(key));
 });
 
 /* 翻訳 */
