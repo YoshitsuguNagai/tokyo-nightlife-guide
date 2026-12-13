@@ -496,6 +496,55 @@ function applyVerifiedCastRefresh20261213(db) {
 }
 applyVerifiedCastRefresh20261213(db);
 
+/* One-time addition from the official Club Lalah Roppongi website. */
+function addOfficialLalahRoppongi(db) {
+  const key = 'official_lalah_roppongi_store_20261213';
+  const venue = {
+  "name_ja": "ララァ 六本木（Club Lalah）",
+  "name_en": "Club Lalah Roppongi",
+  "name_zh": "六本木 Club Lalah（拉拉）",
+  "desc_ja": "六本木駅から徒歩約1分。地下1階と1階に広がり、1階にはLEDが彩る「ブラックホール」、金色の天井が印象的な「サン」、鏡と白大理石を使った「シリウス」があります。メインルームの基本セットは60分16,500円から（税込・サービス料別）。個室は2名様から。来店・個室のご相談はTNGへ。",
+  "desc_en": "About a minute’s walk from Roppongi Station, Club Lalah spans the basement and ground floor. Its rooms include the LED-lit Black Hole, the gold-ceilinged Sun, and Sirius, with mirrors and white marble. A 60-minute main-room set starts at ¥16,500 per person, including tax and excluding service. Private rooms are for two or more guests. Contact TNG for visit or private-room inquiries.",
+  "desc_zh": "从六本木站步行约1分钟。店内分为地下一层和一层，设有以LED灯光为特色的「Black Hole」、金色天花板的「Sun」以及采用镜面和白色大理石的「Sirius」。主厅60分钟套餐每位16,500日元起（含税，服务费另计）。独立包厢限两位或以上宾客使用。到店与包厢安排请咨询TNG。",
+  "genre": "cabaret",
+  "address": "東京都港区六本木3-13-14 ゴトウビルディング3rd B1F-1F",
+  "google_map_url": "https://maps.google.com/?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%AF%E5%8C%BA%E5%85%AD%E6%9C%AC%E6%9C%A83-13-14",
+  "open_hours": "20:00〜翌1:00",
+  "closed_days": "土曜・日曜・祝日",
+  "phone": "03-5775-5311",
+  "instagram": "https://www.instagram.com/roppongi_lalah/",
+  "website": "https://www.roppongi-lalah.com/",
+  "budget_min": 16500,
+  "charge": "メインルーム60分16,500円／VIPルーム60分22,000円（税込・サービス料別）",
+  "service_fee": "税抜価格の30％",
+  "logo": "https://www.roppongi-lalah.com/media/logo/horizontal.png",
+  "cover_image": "https://www.roppongi-lalah.com/media/img/main-room-damask-1440.jpg",
+  "images": "[\"https://www.roppongi-lalah.com/media/img/main-room-damask-1440.jpg\",\"https://www.roppongi-lalah.com/media/img/gold-room-1440.jpg\",\"https://www.roppongi-lalah.com/media/img/mirror-spike-1440.jpg\",\"https://www.roppongi-lalah.com/media/img/b1-lounge-1440.jpg\"]",
+  "foreigner_welcome": 0,
+  "english_ok": 0,
+  "chinese_ok": 0,
+  "credit_card_ok": 0,
+  "reservation_ok": 1,
+  "is_recommended": 0,
+  "hue": 45,
+  "status": "published"
+};
+  db.transaction(() => {
+    if (db.prepare('SELECT 1 FROM tng_content_updates WHERE key=?').get(key)) return;
+    const area = db.prepare("SELECT id FROM areas WHERE slug='roppongi'").get();
+    if (!area) return;
+    const existing = db.prepare("SELECT 1 FROM stores WHERE name_ja=? OR name_en=? OR lower(COALESCE(website,'')) IN ('https://www.roppongi-lalah.com','https://www.roppongi-lalah.com/','https://roppongi-lalah.com','https://roppongi-lalah.com/')").get(venue.name_ja,venue.name_en);
+    if (!existing) {
+      const order = db.prepare('SELECT COALESCE(MAX(sort_order),0)+1 AS n FROM stores').get().n;
+      const data = {area_id:area.id,sort_order:order,...venue};
+      const columns = Object.keys(data);
+      db.prepare(`INSERT INTO stores (${columns.join(',')}) VALUES (${columns.map(()=>'?').join(',')})`).run(...Object.values(data));
+    }
+    db.prepare('INSERT INTO tng_content_updates (key) VALUES (?)').run(key);
+  })();
+}
+addOfficialLalahRoppongi(db);
+
 module.exports = { db, hashPassword, verifyPassword };
 
 if (require.main === module) {

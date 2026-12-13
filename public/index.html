@@ -254,7 +254,7 @@ input[type="date"].dt-ph.has-val::before{content:none}
 .venue-logo{display:inline-grid;place-items:center;flex:none;width:42px;height:30px;padding:3px;background:#fff;border:1px solid #eae7df;border-radius:6px;overflow:hidden}
 .venue-logo--detail{width:62px;height:54px;padding:5px;border-radius:10px}
 .venue-logo img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
-.venue-logo .rio-gold{filter:brightness(.64) saturate(1.2)}
+.venue-logo .lalah-ink{filter:brightness(0)}.venue-logo .rio-gold{filter:brightness(.64) saturate(1.2)}
 .venue-logo .binoma-ink{filter:url(#tng-binoma-on-white)}
 .venue-logo-effects{position:absolute;pointer-events:none;width:0;height:0}
 .store-rail .ovl-txt.cr .store-card-name h3,.list-grid .ovl-txt.cr .store-card-name h3{min-width:0;margin:0;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
@@ -708,6 +708,7 @@ function venueLogo(s, detail=false){
   } else if (Number(s.id)===15 && s.logo===BINOMA_LOGO_PREVIOUS) {
     src = './assets/venue-logos/binoma-original.png'; ink = 'binoma-ink';
   }
+  if (src === 'https://www.roppongi-lalah.com/media/logo/horizontal.png') ink = 'lalah-ink';
   if (!src) return '';
   return '<span class="venue-logo'+(detail?' venue-logo--detail':'')+'" aria-hidden="true"><img class="'+ink+'" src="'+esc(src)+'" alt="" onerror="this.parentElement.remove()"></span>';
 }
@@ -1100,7 +1101,8 @@ const STORE_ADDRESS_TR = new Map(Object.entries({
   "東京都港区六本木3-8-18 六本木三経41ビル2F": [
     "2F, Roppongi Sankei 41 Building, 3-8-18 Roppongi, Minato-ku, Tokyo",
     "东京都港区六本木3丁目8-18，六本木三经41大厦2层"
-  ]
+  ],
+  "東京都港区六本木3-13-14 ゴトウビルディング3rd B1F-1F": ["B1F–1F, Gotoh Building 3rd, 3-13-14 Roppongi, Minato-ku, Tokyo","东京都港区六本木3丁目13-14，Gotoh Building 3rd 地下1层至1层"]
 }).map(([raw, text]) => [addressKey(raw), text]));
 function localizedAddress(raw){
   if (!raw) return '—';
