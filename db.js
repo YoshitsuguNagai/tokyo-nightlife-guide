@@ -566,6 +566,22 @@ function applyMainFloorPriceEstimates20261213(db) {
 }
 applyMainFloorPriceEstimates20261213(db);
 
+// Owner-confirmed public profile: BISSER Roppongi / Amina (official roster galId 1438580).
+function applyBisserAminaInstagram20261213(db) {
+  const key = 'bisser_amina_instagram_20261213';
+  db.transaction(() => {
+    if (db.prepare('SELECT 1 FROM tng_content_updates WHERE key = ?').get(key)) return;
+    const store = db.prepare('SELECT website FROM stores WHERE id = 10').get();
+    if (!store || !/^https:\/\/www\.club-bisser\.com(?:\/|$)/.test(store.website || '')) return;
+    const cast = db.prepare("SELECT id FROM casts WHERE id = 105 AND store_id = 10 AND name = 'あみな' AND status = 'published'").get();
+    if (!cast) return;
+    db.prepare("UPDATE casts SET sns_instagram = ? WHERE id = ? AND TRIM(COALESCE(sns_instagram, '')) = ''")
+      .run('https://www.instagram.com/tensinoamina/', cast.id);
+    db.prepare('INSERT INTO tng_content_updates (key) VALUES (?)').run(key);
+  })();
+}
+applyBisserAminaInstagram20261213(db);
+
 module.exports = { db, hashPassword, verifyPassword };
 
 if (require.main === module) {
