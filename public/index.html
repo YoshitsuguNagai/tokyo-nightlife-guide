@@ -457,6 +457,12 @@ Object.assign(DETAIL_TR, {
   ]
 });
 const COST_TEXT = {
+  "メイン60分15,000円（税・サービス料別）／VIPセット60分20,000円＋VIPチャージ10,000円／人（1名利用でもVIPセットは2名分）": ["Main floor: ¥15,000/60 min before tax and service. VIP: ¥20,000/60 min plus ¥10,000 per guest; solo VIP guests pay for two sets.","主厅60分钟15,000日元（未含税及服务费）。VIP套餐60分钟20,000日元，每位另收10,000日元；单人使用仍收两份套餐费。"],
+  "メイン30%／VIP35%・消費税10%別": ["30% main floor / 35% VIP; 10% tax extra","主厅30%，VIP 35%；另加10%消费税"],
+  "基本90分20,900円＋テーブルチャージ3,300円（税込）": ["¥20,900 per 90 min plus a ¥3,300 table charge (tax included)","90分钟基本价20,900日元，另收3,300日元桌台费（均含税）"],
+  "メイン35%（22:59までの入店）／40%（23:00以降の入店）": ["Main floor: 35% for entry by 22:59; 40% for entry from 23:00","主厅：22:59前入场35%；23:00起入场40%"],
+  "税抜価格の30％": ["30% of the pre-tax amount","按未税金额收取30%"],
+  "メインルーム60分16,500円／VIPルーム60分22,000円（税込・サービス料別）": ["Main room: ¥16,500/60 min; VIP: ¥22,000/60 min (tax included, service extra)","主厅60分钟16,500日元；VIP 60分钟22,000日元（含税，服务费另计）"],
   "メイン 15,000円／60分。VIPも基本15,000円／60分。個室利用料は4名以下30,000円／60分、5名以上50,000円／60分": [
     "Main floor: ¥15,000 per 60 min. Standard VIP rate: ¥15,000 per 60 min. Private rooms: ¥30,000 per 60 min for up to 4 guests; ¥50,000 per 60 min for 5 or more.",
     "主厅：¥15,000／60分钟。VIP基本价：¥15,000／60分钟。包厢：4人及以下¥30,000／60分钟，5人及以上¥50,000／60分钟。"
@@ -560,6 +566,129 @@ function translateDetail(value, field){
   }
   return v;
 }
+
+const MAIN_FLOOR_ESTIMATES = {
+  "6": {
+    "host": "www.club-xee.com",
+    "min": 17160,
+    "time": 60,
+    "band": "20:00–21:59",
+    "ja": "掲載額13,200円を税込としてサービス料30%を加算。",
+    "en": "¥13,200 treated as tax-inclusive, plus 30% service.",
+    "zh": "按13,200日元已含税估算，另加30%服务费。"
+  },
+  "7": {
+    "host": "baron-roppongi.com",
+    "min": 22275,
+    "time": 60,
+    "band": "",
+    "ja": "税別15,000円＋サービス料35%に消費税10%を加算。",
+    "en": "¥15,000 plus 35% service, then 10% consumption tax.",
+    "zh": "未税15,000日元先加35%服务费，再加10%消费税。"
+  },
+  "8": {
+    "host": "liric-tokyo-roppongi.jp",
+    "min": 21450,
+    "time": 60,
+    "band": "",
+    "ja": "税別15,000円＋サービス料30%に消費税10%を加算。",
+    "en": "¥15,000 plus 30% service, then 10% consumption tax.",
+    "zh": "未税15,000日元先加30%服务费，再加10%消费税。"
+  },
+  "9": {
+    "host": "roppongi.clubrio.jp",
+    "min": 14300,
+    "time": 60,
+    "band": "20:00–20:59",
+    "ja": "店舗公式の料金表に沿い、10,000円＋サービス料30%に消費税10%を加えた試算。グループ公式との税込表記に違いがあり、フリードリンク3,000円の適用も含めてTNGにご確認ください。",
+    "en": "Estimate using the venue’s rate sheet: ¥10,000 plus 30% service, then 10% tax. The group site labels the base differently. Ask TNG to confirm tax and whether the ¥3,000 drinks package applies.",
+    "zh": "按门店价目表，以10,000日元加30%服务费后再加10%消费税估算。集团网站的含税标注不同，税费及3,000日元畅饮费是否适用请向TNG确认。"
+  },
+  "10": {
+    "host": "www.club-bisser.com",
+    "min": 15730,
+    "time": 60,
+    "band": "20:00–21:59",
+    "ja": "税込12,100円＋サービス料30%。",
+    "en": "¥12,100 including tax, plus 30% service.",
+    "zh": "含税12,100日元，另加30%服务费。"
+  },
+  "11": {
+    "host": "www.club-muserva.com",
+    "min": 15730,
+    "time": 60,
+    "band": "20:00–20:59",
+    "ja": "税込12,100円＋サービス料30%。23:00以降のサービス料は35%。",
+    "en": "¥12,100 including tax, plus 30% service. Service is 35% from 23:00.",
+    "zh": "含税12,100日元，另加30%服务费。23:00起服务费为35%。"
+  },
+  "12": {
+    "host": "www.bijin-chaya-roppongi.com",
+    "min": 11440,
+    "time": 60,
+    "band": "19:00–19:59",
+    "ja": "掲載額8,800円を税込としてサービス料30%を加算。",
+    "en": "¥8,800 treated as tax-inclusive, plus 30% service.",
+    "zh": "按8,800日元已含税估算，另加30%服务费。"
+  },
+  "13": {
+    "host": "www.zoo-tokyo.com",
+    "min": 8250,
+    "time": 60,
+    "band": "19:00–19:59",
+    "ja": "税込6,600円＋サービス料25%。",
+    "en": "¥6,600 including tax, plus 25% service.",
+    "zh": "含税6,600日元，另加25%服务费。"
+  },
+  "14": {
+    "host": "unjour-tokyo.jp",
+    "min": 21450,
+    "time": 60,
+    "band": "",
+    "ja": "税別15,000円＋サービス料30%に消費税10%を加算。",
+    "en": "¥15,000 plus 30% service, then 10% consumption tax.",
+    "zh": "未税15,000日元先加30%服务费，再加10%消费税。"
+  },
+  "15": {
+    "host": "www.club-binoma.com",
+    "min": 32670,
+    "time": 90,
+    "band": "",
+    "ja": "税込基本料20,900円とテーブルチャージ3,300円にサービス料35%を加算（22:59までの入店）。23:00以降は40%。係料・注文は含みません。",
+    "en": "¥20,900 tax-inclusive base plus a ¥3,300 table charge, with 35% service for entry by 22:59. From 23:00, service is 40%. Hostess assignment and orders are not included.",
+    "zh": "含税基本费20,900日元加桌台费3,300日元，22:59前入场另加35%服务费，23:00起为40%。不含负责公关费及点单。"
+  },
+  "16": {
+    "host": "www.roppongi-lalah.com",
+    "min": 21000,
+    "time": 60,
+    "band": "",
+    "ja": "税込16,500円＋税抜セット15,000円の30%（4,500円）で試算。サービス料への課税・端数処理は公式料金表に明記がないため、TNGにご確認ください。",
+    "en": "Estimate: ¥16,500 including tax plus 30% of the ¥15,000 pre-tax set (¥4,500). Ask TNG to confirm how tax on the service charge and rounding are handled.",
+    "zh": "含税16,500日元，加上未税套餐15,000日元的30%（4,500日元）。服务费的税费及取整方式请向TNG确认。"
+  }
+};
+const MAIN_FLOOR_NOTE = {
+  ja: '掲載料金は、通常のメイン席1名・最初の1セットの最安時間帯の目安（税込・サービス料込）です。追加注文・指名・延長・VIP料金は別です。',
+  en: 'Prices are estimates per guest for the lowest-priced regular main-floor set, including tax and service. Orders, hostess requests, extensions and VIP charges are extra.',
+  zh: '价格为普通主厅最低时段每位首个套餐的参考价，含税及服务费。点单、指名、延时及VIP费用另计。'
+};
+function venueEstimate(s) {
+  const rate = MAIN_FLOOR_ESTIMATES[s.id];
+  if (!rate || Number(s.budget_min) !== rate.min) return null;
+  try { return new URL(s.website).hostname === rate.host ? rate : null; } catch { return null; }
+}
+function venuePriceDetails(s) {
+  const rate = venueEstimate(s);
+  if (!rate) return '';
+  const band = rate.band ? ' · ' + rate.band : '';
+  const heading = {ja:'1名・'+rate.time+'分'+band,en:'Per guest · '+rate.time+' min'+band,zh:'每位 · '+rate.time+'分钟'+band};
+  return '<br><small>'+esc(heading[LANG] || heading.en)+'<br>'+esc(rate[LANG] || rate.en)+'<br>'+esc(MAIN_FLOOR_NOTE[LANG] || MAIN_FLOOR_NOTE.en)+'</small>';
+}
+function venueBudgetLabel() {
+  return ({ja:'料金目安（税・サービス料込）',en:'Estimated price (tax & service included)',zh:'参考价（含税及服务费）'})[LANG];
+}
+
 function detailBudget(s){
   const min = Number(s.budget_min) || 0, max = Number(s.budget_max) || 0;
   const yen = n => '¥'+n.toLocaleString('en-US');
@@ -720,7 +849,6 @@ const CARD_INTERIORS = {
 };
 function storeCardRail(s){
   const cover = s.cover_image || CARD_INTERIORS[s.id] || '';
-  const budMax = (s.budget_max && Number(s.budget_max) > 0) ? ('〜¥'+Number(s.budget_max).toLocaleString()) : '〜';
   const tags = (s.foreigner_welcome?`<span class="ltag">${t('fw')}</span>`:'') + (s.credit_card_ok?`<span class="ltag">${t('card_ok')}</span>`:'') + (s.reservation_ok?`<span class="ltag">${t('reserve_ok')}</span>`:'');
   return `<div class="card ovl" onclick="go('store',${s.id})">
     <div class="ph" style="${imgStyle(cover, s.hue)}">${cover?'':esc(L(s,'name')).charAt(0)}</div>
@@ -731,13 +859,12 @@ function storeCardRail(s){
         <div class="store-card-name">${venueLogo(s)}<h3>${esc(L(s,'name'))}</h3></div>
         <div class="stars" style="margin-top:3px">${stars(s.rating_avg)} <span style="color:#e8e2d0">${s.rating_avg||'-'} (${s.review_count})</span></div>
         <div class="cr-store">${ic('pin',11)} ${s.area?esc(L(s.area,'name')):''}　${ic('clock',11)} ${esc(s.open_hours ? translateDetail(s.open_hours,'hours') : '')}</div>
-        <div class="cr-store">${ic('banknote',11)} ¥${(s.budget_min||0).toLocaleString()}${budMax}</div>
+        <div class="cr-store">${ic('banknote',11)} ${esc(detailBudget(s))}</div>
       </div>
       ${tags?`<div class="cr-r">${tags}</div>`:''}
     </div></div>`;
 }
 function storeCard(s){
-  const budMax = (s.budget_max && Number(s.budget_max) > 0) ? ('〜¥'+Number(s.budget_max).toLocaleString()) : '〜';
   return `<div class="card ovl" onclick="go('store',${s.id})">
     <div class="ph" style="${imgStyle(s.cover_image, s.hue)}">${s.cover_image?'':esc(L(s,'name')).charAt(0)}</div>
     <div class="ovl-grad"></div>
@@ -746,7 +873,7 @@ function storeCard(s){
       <div style="display:flex;align-items:center;gap:8px">${venueLogo(s)}<h3 style="min-width:0">${esc(L(s,'name'))}</h3></div>
       <div class="stars">${stars(s.rating_avg)} <span style="color:#e8e2d0">${s.rating_avg||'-'} (${s.review_count})</span></div>
       <div class="meta"><span>${ic('pin',12)} ${s.area?esc(L(s.area,'name')):''}</span><span>${ic('clock',12)} ${esc(s.open_hours ? translateDetail(s.open_hours,'hours') : '')}</span></div>
-      <div class="meta"><span>${ic('banknote',12)} ¥${(s.budget_min||0).toLocaleString()}${budMax}</span></div>
+      <div class="meta"><span>${ic('banknote',12)} ${esc(detailBudget(s))}</span></div>
     </div>
     <div class="bd">
       <div>${featTags(s)}</div>
@@ -1038,6 +1165,7 @@ async function pageStores(qs){
     </div>
     <div class="filters"><span class="chip ${cur.get('lang')==='en'?'on':''}" id="ce" onclick="this.classList.toggle('on')">${t('eng_ok')}</span><span class="chip ${cur.get('lang')==='zh'?'on':''}" id="cz" onclick="this.classList.toggle('on')">${t('zh_ok')}</span><span class="chip ${cur.get('foreigner')==='1'?'on':''}" id="cf" onclick="this.classList.toggle('on')">${t('fw')}</span><span class="chip ${cur.get('card')==='1'?'on':''}" id="cc" onclick="this.classList.toggle('on')">${ic('card',12)} ${t('card_ok')}</span><span class="chip" onclick="goLatestReviews()">★ ${t('reviews_of')}</span></div>
   </div>
+  ${stores.some(venueEstimate)?`<p style="margin:14px 0 0;color:var(--muted);font-size:12px">${esc(MAIN_FLOOR_NOTE[LANG] || MAIN_FLOOR_NOTE.en)}</p>`:''}
   <div class="list-grid" style="margin-top:16px">${stores.map(storeCardRail).join('')||`<div class="empty">—</div>`}</div></section></div>`;
 }
 /* ---- Google Maps: 埋め込みは /maps?output=embed、外部リンクは google.com/maps/search/?api=1&query= ---- */
@@ -1056,6 +1184,7 @@ async function pageStores(qs){
     </div>
     <div class="filters"><span class="chip ${cur.get('lang')==='en'?'on':''}" id="ce" onclick="this.classList.toggle('on')">${t('eng_ok')}</span><span class="chip ${cur.get('lang')==='zh'?'on':''}" id="cz" onclick="this.classList.toggle('on')">${t('zh_ok')}</span><span class="chip ${cur.get('foreigner')==='1'?'on':''}" id="cf" onclick="this.classList.toggle('on')">${t('fw')}</span><span class="chip ${cur.get('card')==='1'?'on':''}" id="cc" onclick="this.classList.toggle('on')">${ic('card',12)} ${t('card_ok')}</span><span class="chip" onclick="goLatestReviews()">★ ${t('reviews_of')}</span></div>
   </div>
+  ${stores.some(venueEstimate)?`<p style="margin:14px 0 0;color:var(--muted);font-size:12px">${esc(MAIN_FLOOR_NOTE[LANG] || MAIN_FLOOR_NOTE.en)}</p>`:''}
   <div class="list-grid" style="margin-top:16px">${stores.map(storeCardRail).join('')||`<div class="empty">—</div>`}</div></section></div>`;
 }
 /* ---- Google Maps: 埋め込みは /maps?output=embed、外部リンクは google.com/maps/search/?api=1&query= ---- */
@@ -1175,7 +1304,7 @@ async function pageStore(id){
     <p>${esc(L(s,'desc'))}</p>
     <dl class="kv" style="margin-top:18px">
       <dt>${t('hours')}</dt><dd>${esc(translateDetail(s.open_hours,'hours'))}</dd><dt>${t('closed')}</dt><dd>${esc(translateDetail(s.closed_days,'closed'))}</dd>
-      <dt>${t('price')}</dt><dd>${esc(detailBudget(s))}</dd>
+      <dt>${venueEstimate(s)?venueBudgetLabel():t('price')}</dt><dd>${esc(detailBudget(s))}${venuePriceDetails(s)}</dd>
       <dt>${t('charge')}</dt><dd>${esc(translateDetail(s.charge,'cost'))}</dd><dt>${t('fee')}</dt><dd>${esc(translateDetail(s.service_fee,'cost'))}</dd>
       <dt>${t('pay')}</dt><dd>${esc(translateDetail(s.payment_methods,'pay'))}</dd><dt>${t('cast')}</dt><dd>${castCount(Number(s.cast_count)>0?Number(s.cast_count):s.casts.length)}</dd>
     </dl></div>

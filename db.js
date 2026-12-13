@@ -545,6 +545,27 @@ function addOfficialLalahRoppongi(db) {
 }
 addOfficialLalahRoppongi(db);
 
+// One-time venue budget refresh from the published main-floor rate sheets.
+function applyMainFloorPriceEstimates20261213(db) {
+  const changes = [[6,"www.club-xee.com",20000,17160,null,null],[7,"baron-roppongi.com",21750,22275,null,null],[8,"liric-tokyo-roppongi.jp",21450,21450,null,null],[9,"roppongi.clubrio.jp",18000,14300,null,null],[10,"www.club-bisser.com",16000,15730,null,null],[11,"www.club-muserva.com",16000,15730,null,null],[12,"www.bijin-chaya-roppongi.com",18000,11440,null,null],[13,"www.zoo-tokyo.com",18000,8250,null,null],[14,"unjour-tokyo.jp",0,21450,"メイン60分15,000円（税・サービス料別）／VIPセット60分20,000円＋VIPチャージ10,000円／人（1名利用でもVIPセットは2名分）","メイン30%／VIP35%・消費税10%別"],[15,"www.club-binoma.com",0,32670,"基本90分20,900円＋テーブルチャージ3,300円（税込）","メイン35%（22:59までの入店）／40%（23:00以降の入店）"],[16,"www.roppongi-lalah.com",16500,21000,null,null]];
+  const key = 'main_floor_price_estimates_20261213';
+  const read = db.prepare('SELECT website, budget_min FROM stores WHERE id = ?');
+  const update = db.prepare('UPDATE stores SET budget_min = ?, charge = COALESCE(?, charge), service_fee = COALESCE(?, service_fee) WHERE id = ?');
+  db.transaction(() => {
+    if (db.prepare('SELECT 1 FROM tng_content_updates WHERE key = ?').get(key)) return;
+    for (const [id, host, old, min, charge, fee] of changes) {
+      const store = read.get(id);
+      if (!store || Number(store.budget_min) !== old) continue;
+      let actual;
+      try { actual = new URL(store.website).hostname; } catch { continue; }
+      if (actual !== host) continue;
+      update.run(min, charge, fee, id);
+    }
+    db.prepare('INSERT INTO tng_content_updates (key) VALUES (?)').run(key);
+  })();
+}
+applyMainFloorPriceEstimates20261213(db);
+
 module.exports = { db, hashPassword, verifyPassword };
 
 if (require.main === module) {
