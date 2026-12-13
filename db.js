@@ -384,6 +384,118 @@ function applyBijinChayaOfficialCastUpdate(db) {
 }
 applyBijinChayaOfficialCastUpdate(db);
 
+/* Fill-only, one-time update from verified venue rosters and profile pages. */
+function applyVerifiedCastRefresh20261213(db) {
+  const photos = [
+    [13,176,"せな","https://img.fankura.com/img/t1w400h300/HV/wM/HVwM98a6kSwr_6_2362781.jpg"],
+    [13,177,"のあ","https://img.fankura.com/img/t1w400h300/PM/ND/PMND7g52Gef6_6_2362779.jpg"],
+    [13,178,"みりあ","https://img.fankura.com/img/t1w400h300/5b/ed/5bedM8xuB2W7_6_2362778.jpg"],
+    [13,179,"さき","https://img.fankura.com/img/t1w400h300/Ts/CS/TsCSAeellB8l_6_2362780.jpg"],
+    [13,180,"まこと","https://img.fankura.com/img/t1w400h300/7W/Si/7WSi1xg9JN7i_6_2362777.jpg"],
+    [13,181,"るか","https://img.fankura.com/img/t1w400h300/vp/DB/vpDBZkcuoKRR_6_2362775.jpg"],
+    [13,182,"もあ","https://img.fankura.com/img/t1w400h300/T9/qT/T9qTZiTAA0a0_6_2362782.jpg"],
+    [13,183,"りん","https://img.fankura.com/img/t1w400h300/qz/KM/qzKMY0XejsbQ_5_773027.jpg"],
+    [13,184,"みあ","https://img.fankura.com/img/t1w400h300/81/yu/81yuJfEzrTxT_6_2362774.jpg"],
+    [13,185,"みらい","https://img.fankura.com/img/t1w400h300/5Z/R0/5ZR0YFyvUJB1_6_2362773.jpg"],
+    [13,186,"あいり","https://img.fankura.com/img/t1w400h300/ux/BL/uxBLYkGpvdZH_6_2362772.jpg"],
+    [13,187,"さや","https://img.fankura.com/img/t1w400h300/Rq/EF/RqEFUAP88YGE_6_2362771.jpg"],
+    [13,188,"みよ","https://img.fankura.com/img/t1w400h300/94/UK/94UKD9x0HOus_6_2362770.jpg"],
+    [13,189,"かれん","https://img.fankura.com/img/t1w400h300/CK/mv/CKmvHCYbXZKy_6_2362783.jpg"],
+    [13,190,"れいな","https://img.fankura.com/img/t1w400h300/Bs/FC/BsFCBUl8joeo_5_773028.jpg"],
+    [13,191,"こまち","https://img.fankura.com/img/t1w400h300/i9/Ht/i9Ht8u0yP3Wc_6_2362768.jpg"],
+    [13,192,"ゆい","https://img.fankura.com/img/t1w400h300/NB/4O/NB4OOgFmMQLR_6_2362766.jpg"],
+    [13,193,"もも","https://img.fankura.com/img/t1w400h300/M7/NF/M7NFlkYirYtL_6_2362765.jpg"],
+    [13,195,"なつめ","https://img.fankura.com/img/t1w400h300/WO/Nw/WONwmAfPOd2G_6_2362763.jpg"],
+    [13,197,"みみ","https://img.fankura.com/img/t1w400h300/aq/QA/aqQALnFr9H8d_6_2362762.jpg"],
+    [13,198,"しおん","https://img.fankura.com/img/t1w400h300/pE/FS/pEFSIe4pnGef_6_2362761.jpg"],
+    [13,200,"かりな","https://img.fankura.com/img/t1w400h300/Ly/RK/LyRKSEMchIcS_6_2362760.jpg"],
+    [13,201,"ことり","https://img.fankura.com/img/t1w400h300/53/P3/53P39a7EFxDP_6_2362759.jpg"],
+    [13,202,"ふたば","https://img.fankura.com/img/t1w400h300/m5/Cg/m5CgsWxNccvQ_6_2412478.jpg"],
+    [13,203,"すみれ","https://img.fankura.com/img/t1w400h300/lk/E9/lkE9z8bwo2yI_6_2412472.jpg"],
+    [13,204,"ひより","https://img.fankura.com/img/t1w400h300/FU/C1/FUC14mrHNs8S_6_2362756.jpg"],
+    [13,205,"とも","https://img.fankura.com/img/t1w400h300/0F/uf/0FufsZnXLB0C_6_2362755.jpg"],
+    [13,206,"かな","https://img.fankura.com/img/t1w400h300/SI/X4/SIX4HkZ947D8_6_2362754.jpg"],
+    [13,207,"まりな","https://img.fankura.com/img/t1w400h300/bQ/Gs/bQGsdnhLqV35_6_2362753.jpg"],
+    [13,208,"まいか","https://img.fankura.com/img/t1w400h300/q0/9C/q09CLMqBoIjT_6_2362752.jpg"],
+    [13,209,"もか","https://img.fankura.com/img/t1w400h300/Sm/ir/SmirrwItNiks_6_2362751.jpg"],
+    [6,221,"はな","https://img.fankura.com/img/t1w400h300/n6/Xb/n6Xb2UPSqbUJ_6_1878259.jpg"],
+    [6,222,"ゆみは","https://img.fankura.com/img/t1w400h300/s4/XP/s4XP8n6sFtl4_6_1878281.jpg"],
+    [6,223,"しずく","https://img.fankura.com/img/t1w400h300/xe/II/xeIIKAL46VpV_6_1878270.jpg"],
+    [6,224,"みなみ","https://img.fankura.com/img/t1w400h300/8h/wg/8hwgKTVwhqLm_6_1878268.jpg"],
+    [6,225,"ゆか","https://img.fankura.com/img/t1w400h300/XD/jq/XDjqXXiaLNFw_6_1878267.jpg"],
+    [6,226,"るな","https://img.fankura.com/img/t1w400h300/c1/Rt/c1Rtje7WqJ7a_6_1941871.jpg"],
+    [6,227,"あむ","https://img.fankura.com/img/t1w400h300/ZZ/cG/ZZcGXlESsm94_6_2073854.jpg"],
+    [6,232,"りのん","https://img.fankura.com/img/t1w400h300/2N/pb/2Npb8cpqrjkg_6_2141874.jpg"],
+    [6,233,"まなか","https://img.fankura.com/img/t1w400h300/iK/UL/iKUL6z9Pt5Lr_6_2141877.jpg"],
+    [6,234,"むぎ","https://img.fankura.com/img/t1w400h300/ZM/5R/ZM5R6SBfAT69_6_2141878.jpg"],
+    [6,235,"しゅう","https://img.fankura.com/img/t1w400h300/ND/v5/NDv5T83ETNCJ_6_2141879.jpg"],
+    [6,236,"うむ","https://img.fankura.com/img/t1w400h300/2b/Yy/2bYywJ9vCx4O_6_2213076.jpg"],
+    [6,237,"れおな","https://img.fankura.com/img/t1w400h300/N1/ks/N1ksCkD12HCF_6_2213080.jpg"],
+    [6,238,"まいか","https://img.fankura.com/img/t1w400h300/ZZ/yo/ZZyoorTS6BzB_6_2213082.jpg"],
+    [6,240,"あきな","https://img.fankura.com/img/t1w400h300/SQ/lh/SQlhIJ3nio0S_6_2311391.jpg"],
+    [6,241,"あいり","https://img.fankura.com/img/t1w400h300/Ql/L8/QlL8dKJj9f7E_6_2311400.jpg"],
+    [6,243,"ねね","https://img.fankura.com/img/t1w400h300/J2/i4/J2i45OHFvBiG_6_2311408.jpg"],
+    [6,244,"まりえ","https://img.fankura.com/img/t1w400h300/FU/c6/FUc6E6BSbMaD_6_2311409.jpg"],
+    [6,245,"みお","https://img.fankura.com/img/t1w400h300/wa/Y5/waY54Aj1b8ek_6_2311411.jpg"],
+    [6,246,"あゆ","https://img.fankura.com/img/t1w400h300/5z/CQ/5zCQf3YRN6wp_6_2311414.jpg"],
+    [6,247,"ひかり","https://img.fankura.com/img/t1w400h300/fj/9G/fj9G1DhJome9_6_2311415.jpg"],
+    [6,248,"しゅうか","https://img.fankura.com/img/t1w400h300/6H/et/6HetkbS4HjSa_6_2311416.jpg"],
+    [6,249,"らら","https://img.fankura.com/img/t1w400h300/LO/Bw/LOBwgB2ThfhC_6_2398177.jpg"],
+    [6,250,"りな","https://img.fankura.com/img/t1w400h300/2V/Hh/2VHh74Dx7S0A_6_2311419.jpg"],
+    [6,251,"ゆき","https://img.fankura.com/img/t1w400h300/zw/nA/zwnAcy3nFKZg_6_2347364.jpg"],
+    [6,252,"まりな","https://img.fankura.com/img/t1w400h300/FS/PV/FSPV83TmqbmO_6_2347369.jpg"],
+    [6,253,"りりか","https://img.fankura.com/img/t1w400h300/vs/A9/vsA9b8ShW8xZ_6_2347372.jpg"],
+    [6,256,"あや","https://img.fankura.com/img/t1w400h300/38/KD/38KD7bJr3eO6_6_1878164.jpg"],
+    [6,257,"まりあ","https://img.fankura.com/img/t1w400h300/Xs/zG/XszGTPZNXXRG_6_2380326.jpg"],
+    [6,258,"もえ","https://img.fankura.com/img/t1w400h300/LQ/hN/LQhNKRel7PZ3_6_1878167.jpg"],
+    [6,259,"りあ","https://img.fankura.com/img/t1w400h300/OT/K7/OTK7Rm1Himzj_6_1878172.jpg"],
+    [6,260,"あさみ","https://img.fankura.com/img/t1w400h300/wH/92/wH92In2Nz7Si_6_1878173.jpg"],
+    [6,261,"ゆあ","https://img.fankura.com/img/t1w400h300/tc/6i/tc6ie5YKujUQ_6_1878181.jpg"],
+    [6,262,"みつ","https://img.fankura.com/img/t1w400h300/CT/4O/CT4OtlBitV5Y_6_1878185.jpg"],
+    [6,263,"もな","https://img.fankura.com/img/t1w400h300/DL/Mp/DLMpHRjqd6WX_6_1878247.jpg"],
+    [6,264,"ゆりあ","https://img.fankura.com/img/t1w400h300/fX/76/fX76F4OyGRKe_6_1878250.jpg"],
+    [6,265,"れいな","https://img.fankura.com/img/t1w400h300/3c/7W/3c7W28m35TgZ_6_1878251.jpg"],
+    [6,266,"さくら","https://img.fankura.com/img/t1w400h300/HP/FL/HPFLgn7shJGk_6_1878252.jpg"],
+    [6,267,"はるか","https://img.fankura.com/img/t1w400h300/kH/7L/kH7LbXeWPr1z_6_1878257.jpg"],
+    [13,210,"ふうか","https://img.fankura.com/img/t1w600h450/iC/Qw/iCQwSyFBK4J7_6_2408350.jpg"],
+    [13,211,"みか","https://img.fankura.com/img/t1w400h300/Iz/jX/IzjXCJijraMj_6_2408347.jpg"],
+    [13,212,"ゆめ","https://img.fankura.com/img/t1w600h450/8T/h7/8Th7D5umRaeF_6_2408344.jpg"],
+    [13,213,"しずく","https://img.fankura.com/img/t1w600h450/CM/Fm/CMFmAuYnTlCJ_6_2408341.jpg"],
+    [13,214,"そら","https://img.fankura.com/img/t1w600h450/QT/Sy/QTSyfe4yX4Zg_6_2408338.jpg"],
+    [13,215,"ゆら","https://img.fankura.com/img/t1w600h450/Qm/jP/QmjPqdtzO5zL_6_2408335.jpg"],
+    [13,216,"すい","https://img.fankura.com/img/t1w400h300/m6/eI/m6eI5KY7j8KM_6_2408331.jpg"]
+  ];
+  const bios = [
+    [11,279,"はる",161,null,"料理、写真、カフェ巡り、旅行","普通","料理や写真、カフェ巡り、旅が好きです。","Haru enjoys cooking, photography, visiting cafés, and traveling.","Haru 喜欢做饭、摄影、探访咖啡馆和旅行。"],
+    [13,214,"そら",161,2,"動物の動画を見る",null,"動物の動画を見るのが好きです。","Sora enjoys watching animal videos.","Sora 喜欢看动物视频。"]
+  ];
+  const key = 'verified_cast_refresh_xee_muserva_zoo_20261213';
+  db.exec('CREATE TABLE IF NOT EXISTS tng_content_updates (key TEXT PRIMARY KEY)');
+  db.transaction(() => {
+    if (db.prepare('SELECT 1 FROM tng_content_updates WHERE key = ?').get(key)) return;
+    const store = db.prepare('SELECT name_ja FROM stores WHERE id = ?');
+    if (store.get(6)?.name_ja !== 'XEE（ジー）' ||
+        store.get(11)?.name_ja !== 'ミュゼルヴァ 六本木（MUSERVA ROPPONGI）' ||
+        store.get(13)?.name_ja !== 'ZOO 東京（ズー東京）') return;
+    const find = db.prepare("SELECT 1 FROM casts WHERE id = ? AND store_id = ? AND name = ? AND status = 'published'");
+    if (!photos.concat(bios).every(([s,i,n]) => find.get(i,s,n))) return;
+    const putPhoto = db.prepare("UPDATE casts SET photo = ? WHERE store_id = ? AND id = ? AND name = ? AND TRIM(COALESCE(photo,'')) = ''");
+    for (const [s,i,n,url] of photos) putPhoto.run(url,s,i,n);
+    const putBio = db.prepare(`UPDATE casts SET
+      height = CASE WHEN COALESCE(height,0)=0 THEN COALESCE(?,height) ELSE height END,
+      birth_month = CASE WHEN COALESCE(birth_month,0)=0 THEN COALESCE(?,birth_month) ELSE birth_month END,
+      hobbies = COALESCE(NULLIF(TRIM(hobbies),''), ?, hobbies),
+      body_style = COALESCE(NULLIF(TRIM(body_style),''), ?, body_style),
+      profile_ja = COALESCE(NULLIF(TRIM(profile_ja),''), ?),
+      profile_en = COALESCE(NULLIF(TRIM(profile_en),''), ?),
+      profile_zh = COALESCE(NULLIF(TRIM(profile_zh),''), ?)
+      WHERE store_id = ? AND id = ? AND name = ?`);
+    for (const [s,i,n,h,m,hobby,body,ja,en,zh] of bios) putBio.run(h,m,hobby,body,ja,en,zh,s,i,n);
+    db.prepare('INSERT INTO tng_content_updates (key) VALUES (?)').run(key);
+  })();
+}
+applyVerifiedCastRefresh20261213(db);
+
 module.exports = { db, hashPassword, verifyPassword };
 
 if (require.main === module) {
