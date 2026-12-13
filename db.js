@@ -735,6 +735,28 @@ function applyUnjourMisuzu20261213(db) {
 }
 applyUnjourMisuzu20261213(db);
 
+// Owner-provided gallery for UNJOUR cast Suzu.
+function applyUnjourSuzu20261213(db) {
+  const key = 'unjour_suzu_media_20261213';
+  db.transaction(() => {
+    if (db.prepare('SELECT 1 FROM tng_content_updates WHERE key = ?').get(key)) return;
+    const venue = db.prepare('SELECT website FROM stores WHERE id = 14').get();
+    if (!venue || !/^https:\/\/unjour-tokyo\.jp(?:\/|$)/.test(venue.website || '')) return;
+    const cast = db.prepare("SELECT photo, photos FROM casts WHERE id = 77 AND store_id = 14 AND name = 'すず' AND status = 'published'").get();
+    if (!cast) return;
+    let gallery;
+    try { gallery = JSON.parse(cast.photos || '[]'); } catch { return; }
+    if (!Array.isArray(gallery)) return;
+    const supplied = ['01', '02', '03', '04', '05'].map(n => '/assets/cast/unjour/suzu-' + n + '.jpg');
+    const primary = cast.photo || supplied[0];
+    const photos = [...new Set([...gallery, ...supplied])].filter(url => url && url !== primary);
+    db.prepare("UPDATE casts SET photo = ?, photos = ? WHERE id = 77 AND store_id = 14 AND name = 'すず' AND status = 'published'")
+      .run(primary, JSON.stringify(photos));
+    db.prepare('INSERT INTO tng_content_updates (key) VALUES (?)').run(key);
+  })();
+}
+applyUnjourSuzu20261213(db);
+
 module.exports = { db, hashPassword, verifyPassword };
 
 if (require.main === module) {
