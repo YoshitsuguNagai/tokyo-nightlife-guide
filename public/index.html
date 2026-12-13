@@ -258,6 +258,7 @@ input[type="date"].dt-ph.has-val::before{content:none}
 .venue-logo .binoma-ink{filter:url(#tng-binoma-on-white)}
 .venue-logo-effects{position:absolute;pointer-events:none;width:0;height:0}
 .store-rail .ovl-txt.cr .store-card-name h3,.list-grid .ovl-txt.cr .store-card-name h3{min-width:0;margin:0;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+body:has(#app .fixed-cta a[href^="/contact.html?"]) .footer-consult{display:none!important}
 </style>
 <link rel="sitemap" type="application/xml" href="https://tokyo-nightlife-guide.onrender.com/guides-sitemap.xml">
 <link rel="stylesheet" href="/assets/concierge.css"><script src="/assets/concierge.js" defer></script>
@@ -276,7 +277,7 @@ input[type="date"].dt-ph.has-val::before{content:none}
   <button type="button" class="home-jump" id="home-jump" onclick="go('home')" hidden></button>
 </header>
 <main id="app"></main>
-<footer>◆ <span class="logo notranslate" id="f_sitename" translate="no">Tokyo Nightlife Guide</span><br><br>Discover the best clubs &amp; nightlife experiences in Tokyo.<br><a class="tng-invite" data-tng-invite hidden></a></footer>
+<footer>◆ <span class="logo notranslate" id="f_sitename" translate="no">Tokyo Nightlife Guide</span><br><br>Discover the best clubs &amp; nightlife experiences in Tokyo.<br><a class="tng-invite footer-consult" data-tng-invite hidden></a></footer>
 <nav class="footer-nav" id="fnav"></nav>
 <script>
 /* ================= inline SVG icons (統一デザイン) ================= */
@@ -1234,7 +1235,7 @@ async function pageCast(id){
   ${c.others && c.others.length ? `<section class="sec"><h2><em>◆</em>${t('other_cast')}</h2><div class="list-grid">${c.others.map(castCardRail).join('')}</div></section>` : ''}
   </div>
   <div class="fixed-cta" data-cta="1"><button type="button" class="btn ghost ${isFavC?'fav-on':''}" onclick="fav('cast',${c.id},this)">${ic('heart',15)}</button>
-  ${conciergeLink('cast',c.display_name||c.name)}
+  ${conciergeLink('cast',[c['store_name_'+LANG]||c.store_name_en||c.store_name_ja||c.store_name_zh,c.display_name||c.name].filter(Boolean).join(' '))}
   <button type="button" class="btn ghost" onclick="go('store',${c.store_id})">${t('visit_club')}</button></div>`;
 }
 /* ---- キャスト検索 (詳細フィルター) ---- */
