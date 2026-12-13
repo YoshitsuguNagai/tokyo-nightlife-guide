@@ -1283,6 +1283,18 @@ function insouYouTubeLink(storeId) {
   const label = ({ja:'INSOU公式YouTube',en:'INSOU Official YouTube',zh:'INSOU 官方 YouTube'})[LANG] || 'INSOU Official YouTube';
   return `<a class="btn sm ghost" href="https://www.youtube.com/@funsvisions" target="_blank" rel="noopener" title="となりのキャバ嬢 ~ファンクラチャンネル~">${ic('youtube',13)} ${label}</a>`;
 }
+function unjourSocialLinks(storeId) {
+  if (Number(storeId) !== 14) return '';
+  const urls = [
+    ['X', 'https://x.com/unjourtokyo', 'globe'],
+    ['TikTok', 'https://www.tiktok.com/@unjour.tokyo_kaisergroup', 'globe'],
+    ['YouTube', 'https://www.youtube.com/@ClubUNJOURTOKYO', 'youtube'],
+  ];
+  return urls.map(([name,url,icon]) => {
+    const label = LANG === 'ja' ? '公式' + name : LANG === 'zh' ? '官方 ' + name : 'Official ' + name;
+    return `<a class="btn sm ghost" href="${url}" target="_blank" rel="noopener noreferrer">${ic(icon,13)} ${label}</a>`;
+  }).join('');
+}
 async function pageStore(id){
   const s = await API('/api/stores/' + id);
   if (s.error) return `<div class="wrap">${backBtn()}<div class="empty">—</div></div>`;
@@ -1302,6 +1314,7 @@ async function pageStore(id){
     ${s.instagram?`<a class="btn sm ghost notranslate" href="${esc(s.instagram)}" target="_blank" rel="noopener" translate="no">${ic('instagram',13)} Instagram</a>`:''}
     ${s.website?`<a class="btn sm ghost" href="${esc(s.website)}" target="_blank" rel="noopener">${ic('globe',13)} ${t('official')}</a>`:''}
     ${insouYouTubeLink(s.id)}
+    ${unjourSocialLinks(s.id)}
   </div>
   <div class="tabs">
     <button type="button" class="on" data-store-tab="about" onclick="tab(this,'about')">${t('about')}</button><button type="button" data-store-tab="girls" onclick="tab(this,'girls')">${t('girls')} (${s.casts.length})</button>
