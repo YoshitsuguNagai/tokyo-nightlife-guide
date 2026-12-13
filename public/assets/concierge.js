@@ -6,9 +6,9 @@ const wording = {
  zh:{title:'联系 TNG 礼宾团队',cta:'咨询 TNG',lead:'如需了解六本木夜生活场所、VIP 包厢、商务招待或庆祝安排，请直接咨询 TNG 礼宾团队，无需联系店家。',ways:'联系方式',wait:'目前正在准备联系方式，暂时无法通过此页面发送消息。',info:'咨询时请提供',list:['希望到访的日期和时间（日本时间）及人数','预算，以及是否希望安排 VIP 座位或独立包厢','到访目的及希望使用的语言'],note:'提交咨询不代表预订已确认。请勿发送护照号码或银行卡信息。',mail:'通过电子邮件咨询',wa:'通过 WhatsApp 咨询',wechat:'通过微信咨询',line:'通过 LINE 咨询',qr:'TNG 微信联系二维码',subject:'TNG 礼宾咨询'}
 };
 const inquiryBody = {
- "ja": "お名前：\r\nご希望の来店日時（日本時間）：\r\n人数：\r\nご予算（お一人あたり・円）：\r\nVIP席・個室のご希望（任意）：\r\nご利用目的・その他のご要望（任意）：\r\nご希望の対応言語（任意）：",
- "en": "Name:\r\nPreferred visit date and time (Japan time):\r\nNumber of guests:\r\nBudget per guest (JPY):\r\nVIP seating or private room preference (optional):\r\nOccasion or special requests (optional):\r\nPreferred language (optional):",
- "zh": "姓名：\r\n希望到访的日期和时间（日本时间）：\r\n到访人数：\r\n每位客人的预算（日元）：\r\nVIP 座位或包厢偏好（选填）：\r\n到访目的或其他需求（选填）：\r\n希望使用的沟通语言（选填）："
+ "ja": "お名前：\r\nご希望の来店日時（日本時間）：\r\n人数：\r\nご予算（お一人あたり・円）：\r\nVIP席・個室のご希望（任意）：\r\nご利用目的・その他のご要望（任意）：\r\nご希望の対応言語（任意）：\r\n言語対応可能なコンシェルジュの同行を希望しますか？（任意・はい／いいえ）：",
+ "en": "Name:\r\nPreferred visit date and time (Japan time):\r\nNumber of guests:\r\nBudget per guest (JPY):\r\nVIP seating or private room preference (optional):\r\nOccasion or special requests (optional):\r\nPreferred language (optional):\r\nWould you like a concierge who speaks your preferred language to accompany you to the venue? (Optional, yes/no):",
+ "zh": "姓名：\r\n希望到访的日期和时间（日本时间）：\r\n到访人数：\r\n每位客人的预算（日元）：\r\nVIP 座位或包厢偏好（选填）：\r\n到访目的或其他需求（选填）：\r\n希望使用的沟通语言（选填）：\r\n是否希望会说您所选语言的礼宾人员陪同您到店？（选填，是／否）："
 };
 const getLang = raw => /^(zh)(-|$)/i.test(raw || '') ? 'zh' : ['ja','en'].includes(raw) ? raw : 'ja';
 const safeLink = (raw, hosts) => {
