@@ -1188,8 +1188,21 @@ async function pageStore(id){
   <div class="fixed-cta cta-store" data-cta="1">
     <button type="button" class="btn ghost ${isFavS?'fav-on':''}" onclick="fav('store',${s.id},this)">${ic('heart',15)}</button>
     ${conciergeLink('store',L(s,'name'))}
-    ${s.reservation_ok?conciergeLink('store',L(s,'name'),true):''}
+    <button type="button" class="btn" aria-controls="p-girls" onclick="openStoreCastList()">${({ja:'キャスト一覧',en:'View Cast',zh:'查看公关'})[LANG]||'View Cast'}</button>
   </div>`;
+}
+function openStoreCastList(){
+  const button=document.querySelector('#app [data-store-tab="girls"]');
+  if(!button) return;
+  tab(button,'girls');
+  const tabs=button.parentElement;
+  const b=button.getBoundingClientRect(), t=tabs.getBoundingClientRect();
+  if(b.left<t.left) tabs.scrollLeft+=b.left-t.left;
+  if(b.right>t.right) tabs.scrollLeft+=b.right-t.right;
+  const header=document.querySelector('.hdr');
+  const top=tabs.getBoundingClientRect().top+window.scrollY-(header?header.getBoundingClientRect().height:0)-8;
+  button.focus({preventScroll:true});
+  window.scrollTo({top:Math.max(0,top),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 function tab(btn, name){
   if (PAGE.name === 'store') PAGE.storeTab = name;
