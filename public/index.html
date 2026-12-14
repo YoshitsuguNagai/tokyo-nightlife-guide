@@ -1445,6 +1445,7 @@ async function pageCast(id){
     </dl>
     <div class="sns-row">
       ${c.sns_instagram?`<a class="btn sm ghost notranslate" href="${esc(c.sns_instagram)}" target="_blank" rel="noopener" translate="no">${ic('instagram',13)} Instagram</a>`:''}
+      ${c.sns_youtube?`<a class="btn sm ghost notranslate" href="${esc(c.sns_youtube)}" target="_blank" rel="noopener noreferrer" translate="no">${ic('youtube',13)} YouTube</a>`:''}
       ${c.sns_tiktok?`<a class="btn sm ghost notranslate" href="${esc(c.sns_tiktok)}" target="_blank" rel="noopener" translate="no">${bic('tiktok',13)} TikTok</a>`:''}
       ${c.sns_x?`<a class="btn sm ghost notranslate" href="${esc(c.sns_x)}" target="_blank" rel="noopener" translate="no">${bic('x',13)} X</a>`:''}
       <button type="button" class="btn sm ghost" onclick="reviewModal(${c.store_id},${c.id},'${esc(c.display_name||c.name).replace(/'/g,'')}')">${ic('pen',13)} ${t('write_review_cast')}</button>

@@ -54,6 +54,40 @@ function prepareStoreTikTok(req, res) {
   return true;
 }
 
+if (!db.prepare('PRAGMA table_info(casts)').all().some(col => col.name === 'sns_youtube')) {
+  db.exec("ALTER TABLE casts ADD COLUMN sns_youtube TEXT NOT NULL DEFAULT ''");
+}
+
+function castYouTubeUrl(value) {
+  if (typeof value !== 'string' || value.length > 1000) return '';
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== 'https:' || url.username || url.password || url.port ||
+        !['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(url.hostname)) return '';
+    const name = decodeURIComponent(url.pathname).replace(/\/$/, '');
+    const isChannel = /^\/@[\p{L}\p{M}\p{N}._-]+$/u.test(name) ||
+      /^\/channel\/UC[A-Za-z0-9_-]{22}$/.test(name) ||
+      /^\/(?:c|user)\/[A-Za-z0-9._-]+$/.test(name);
+    return isChannel ? 'https://www.youtube.com' + url.pathname.replace(/\/$/, '') : '';
+  } catch { return ''; }
+}
+
+function prepareCastYouTube(req, res) {
+  const value = req.body.sns_youtube;
+  if (value === undefined) return true;
+  if (typeof value === 'string' && !value.trim()) {
+    req.body.sns_youtube = '';
+    return true;
+  }
+  const link = castYouTubeUrl(value);
+  if (!link) {
+    res.status(400).json({error:'YouTubeチャンネルのURL（https://www.youtube.com/@…）を入力してください。'});
+    return false;
+  }
+  req.body.sns_youtube = link;
+  return true;
+}
+
 const app = express();
 app.use(express.json({ limit: '12mb' })); // base64画像アップロード許容
 app.use(express.static(path.join(__dirname, 'public')));
@@ -403,7 +437,7 @@ app.post('/api/reviews/:id/reply', auth, staffOnly, (req, res) => {
 const TABLES = {
   areas:   ['slug','name_ja','name_en','name_zh','sort_order','status'],
   stores:  ['area_id','name_ja','name_en','name_zh','desc_ja','desc_en','desc_zh','logo','cover_image','images','hue','genre','address','google_map_url','open_hours','closed_days','phone','line_url','tiktok_url','instagram','website','budget_min','budget_max','charge','service_fee','payment_methods','foreigner_welcome','english_ok','chinese_ok','credit_card_ok','reservation_ok','cast_count','is_recommended','sort_order','status'],
-  casts:   ['store_id','name','display_name','photo','photos','hue','profile_ja','profile_en','profile_zh','height','hobbies','favorites','languages','english_ok','chinese_ok','recommend_ja','recommend_en','recommend_zh','sns_instagram','sns_tiktok','sns_x','is_popular','sort_order','status','bust','birthplace','style_type','alcohol','skill','face','body_style','hair','birth_month'],
+  casts:   ['store_id','name','display_name','photo','photos','hue','profile_ja','profile_en','profile_zh','height','hobbies','favorites','languages','english_ok','chinese_ok','recommend_ja','recommend_en','recommend_zh','sns_instagram','sns_tiktok','sns_x','sns_youtube','is_popular','sort_order','status','bust','birthplace','style_type','alcohol','skill','face','body_style','hair','birth_month'],
   reviews: ['store_id','cast_id','author_name','rating','rating_service','rating_atmosphere','rating_price','rating_cast','rating_foreigner','title','body','visit_date','language','status'],
   events:  ['store_id','title_ja','title_en','title_zh','desc_ja','desc_en','desc_zh','event_date','start_time','end_date','end_time','image','hue','status','category'],
   coupons: ['store_id','title_ja','title_en','title_zh','desc_ja','desc_en','desc_zh','conditions_ja','conditions_en','conditions_zh','code','valid_from','valid_until','image','hue','status'],
@@ -541,6 +575,7 @@ app.post('/api/admin/:table', auth, staffOnly, (req, res) => {
   }
   if (u.role === 'cast') req.body.store_id = (db.prepare('SELECT store_id FROM casts WHERE id=?').get(u.cast_id)||{}).store_id;
   if (tbl === 'stores' && !prepareStoreTikTok(req, res)) return;
+  if (tbl === 'casts' && !prepareCastYouTube(req, res)) return;
   const keys = cols.filter(k => req.body[k] !== undefined);
   if (!keys.length) return res.status(400).json({ error: 'no fields' });
   const r = db.prepare(`INSERT INTO ${tbl} (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`)
@@ -563,6 +598,7 @@ app.put('/api/admin/:table/:id', auth, staffOnly, (req, res) => {
     if (prepareEvent(req,res,prev)) return;
   }
   if (tbl === 'stores' && !prepareStoreTikTok(req, res)) return;
+  if (tbl === 'casts' && !prepareCastYouTube(req, res)) return;
   const keys = cols.filter(k => req.body[k] !== undefined);
   if (!keys.length) return res.status(400).json({ error: 'no fields' });
   const keyCol = tbl === 'settings' ? 'key' : 'id';
