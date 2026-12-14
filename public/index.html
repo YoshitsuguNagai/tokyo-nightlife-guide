@@ -1336,13 +1336,17 @@ function unjourSocialLinks(storeId) {
   if (Number(storeId) !== 14) return '';
   const urls = [
     ['X', 'https://x.com/unjourtokyo', 'globe'],
-    ['TikTok', 'https://www.tiktok.com/@unjour.tokyo_kaisergroup', 'globe'],
     ['YouTube', 'https://www.youtube.com/@ClubUNJOURTOKYO', 'youtube'],
   ];
   return urls.map(([name,url,icon]) => {
     const label = LANG === 'ja' ? '公式' + name : LANG === 'zh' ? '官方 ' + name : 'Official ' + name;
     return `<a class="btn sm ghost" href="${url}" target="_blank" rel="noopener noreferrer">${ic(icon,13)} ${label}</a>`;
   }).join('');
+}
+function storeTikTokLink(url) {
+  if (!url) return '';
+  const label = ({ja:'公式TikTok',en:'Official TikTok',zh:'官方 TikTok'})[LANG] || 'Official TikTok';
+  return `<a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${bic('tiktok',13)} ${label}</a>`;
 }
 async function pageStore(id){
   const s = await API('/api/stores/' + id);
@@ -1362,6 +1366,7 @@ async function pageStore(id){
   <div class="sns-row">
     ${s.instagram?`<a class="btn sm ghost notranslate" href="${esc(s.instagram)}" target="_blank" rel="noopener" translate="no">${ic('instagram',13)} Instagram</a>`:''}
     ${s.website?`<a class="btn sm ghost" href="${esc(s.website)}" target="_blank" rel="noopener">${ic('globe',13)} ${t('official')}</a>`:''}
+    ${storeTikTokLink(s.tiktok_url)}
     ${insouYouTubeLink(s.id)}
     ${unjourSocialLinks(s.id)}
   </div>
