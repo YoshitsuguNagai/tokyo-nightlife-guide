@@ -214,6 +214,9 @@ input[type="date"].dt-ph.has-val::before{content:none}
 .scene-intro,.scene-note,.scene-fact{color:var(--sub);line-height:1.6}
 .scene-intro{font-size:14px;margin:0 0 18px}
 .scene-note{font-size:12px;margin:15px 0 0}
+.scene-compare{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0 0 16px;padding:8px 14px;border:1px solid var(--gold);border-radius:9px;background:#241c0f;color:var(--gold2);font-weight:700;font-size:14px;line-height:1.35}
+.scene-compare:hover{background:#312614}
+.scene-compare:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .scene-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .scene-card{background:var(--bg3);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .scene-card figure{position:relative;margin:0;background:#1d1812}
@@ -1031,9 +1034,9 @@ const SCENE_VENUES = [
     zh:'设有包间，另有独立的 Hanare VIP 包间。'}}
 ];
 const SCENE_COPY = {
-  ja:{title:'シーンで選ぶ',room:'個室で過ごす',intro:'大切な方とのひとときに。六本木で個室のあるお店を選びました。',note:'個室の定員・空き状況・料金はTNGにご相談ください。TNGが店舗に確認し、予約を調整します。',image:'店内写真',details:'店舗詳細',gallery:'公式の個室写真'},
-  en:{title:'Choose by Occasion',room:'An Evening in a Private Room',intro:'Explore Roppongi venues with private rooms for an evening with your guests.',note:'Ask TNG about room capacity, availability and fees. We’ll check with the venue and help arrange your booking.',image:'Venue interior',details:'Venue Details',gallery:'Official Room Photos'},
-  zh:{title:'按场景挑选',room:'在私密包间度过一晚',intro:'与重要宾客共享夜晚，看看六本木设有包间的店铺。',note:'请向 TNG 咨询包间人数上限、空位及费用。我们会向店铺确认并协助安排预订。',image:'店内实景',details:'店铺详情',gallery:'官方包间照片'}
+  ja:{title:'シーンで選ぶ',room:'個室で過ごす',intro:'大切な方とのひとときに。六本木で個室のあるお店を選びました。',note:'個室の定員・空き状況・料金はTNGにご相談ください。TNGが店舗に確認し、予約を調整します。',image:'店内写真',details:'店舗詳細',gallery:'公式の個室写真',compare:'六本木のVIP個室を比較する'},
+  en:{title:'Choose by Occasion',room:'An Evening in a Private Room',intro:'Explore Roppongi venues with private rooms for an evening with your guests.',note:'Ask TNG about room capacity, availability and fees. We’ll check with the venue and help arrange your booking.',image:'Venue interior',details:'Venue Details',gallery:'Official Room Photos',compare:'Compare Roppongi VIP Private Rooms'},
+  zh:{title:'按场景挑选',room:'在私密包间度过一晚',intro:'与重要宾客共享夜晚，看看六本木设有包间的店铺。',note:'请向 TNG 咨询包间人数上限、空位及费用。我们会向店铺确认并协助安排预订。',image:'店内实景',details:'店铺详情',gallery:'官方包间照片',compare:'对比六本木 VIP 包厢'}
 };
 const SCENE_TABS = ['rooms','celebrations','birthdays'];
 let sceneTab = SCENE_TABS[0];
@@ -1084,8 +1087,10 @@ function homePrivateRooms(stores, birthdays = []){
   }).filter(Boolean);
   const tabCopy = SCENE_TAB_COPY[LANG] || SCENE_TAB_COPY.en;
   const tabs = SCENE_TABS.map((key,i) => `<button type="button" role="tab" id="scene-tab-${key}" class="scene-tab" data-scene-tab="${key}" aria-controls="scene-panel-${key}" aria-selected="${sceneTab === key}" tabindex="${sceneTab === key ? 0 : -1}" onclick="selectSceneTab(this.dataset.sceneTab)">${tabCopy.tabs[i]}</button>`).join('');
-  const roomContent = cards.length ? `<p class="scene-intro">${ui.intro}</p>
-    <div class="scene-grid">${cards.join('')}</div><p class="scene-note">${ui.note}</p>` : `<p class="scene-empty">${tabCopy.noRooms}</p>`;
+  const guideLang = Object.hasOwn(SCENE_COPY, LANG) ? LANG : 'en';
+  const roomContent = `<p class="scene-intro">${ui.intro}</p>
+    <a class="scene-compare" href="/guides/${guideLang}/roppongi-vip-private-rooms.html">${ui.compare}<span aria-hidden="true">→</span></a>
+    ${cards.length ? `<div class="scene-grid">${cards.join('')}</div><p class="scene-note">${ui.note}</p>` : `<p class="scene-empty">${tabCopy.noRooms}</p>`}`;
   const panels = SCENE_TABS.map((key,i) => `<div role="tabpanel" class="scene-panel" id="scene-panel-${key}" aria-labelledby="scene-tab-${key}" tabindex="0"${sceneTab === key ? '' : ' hidden'}>
     ${i === 0 ? roomContent : `<p class="scene-intro">${tabCopy.intro[i]}</p>${i === 2 && birthdays.length ? `<div class="scene-grid">${birthdays.map(eventCard).join('')}</div>` : `<p class="scene-empty">${i === 2 ? eventWords().noBirthdays : tabCopy.pending}</p>`}`}
   </div>`).join('');
