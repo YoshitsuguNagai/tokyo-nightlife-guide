@@ -28,4 +28,17 @@ dl{margin:2px 0 14px}dt{font-size:.86rem;color:var(--gold);font-weight:750;margi
 .request h2{margin-top:0}ol{padding-inline-start:1.4em}.request li+li{margin-top:6px}
 footer{padding:14px 0 45px}
 
-.venet-photos a{display:block}.venet-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin-top:3px}.venet-more .media{aspect-ratio:4/3}.venet-photos figcaption{pointer-events:none}.venet-more figcaption{left:4px;bottom:4px;font-size:.7rem;padding:1px 4px}
+
+.venet-track{display:flex;width:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.venet-track::-webkit-scrollbar{display:none}
+.venet-track:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.venet-track figure{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+.venet-track a{display:block}
+.venet-track .media{aspect-ratio:4/3}
+.venet-track figcaption{pointer-events:none}
+.venet-controls[hidden]{display:none}
+.venet-controls{display:flex;justify-content:center;align-items:center;gap:13px;padding:4px 10px;border-bottom:1px solid var(--line)}
+.venet-controls button{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:7px;background:#221e19;color:var(--gold);font:26px/1 system-ui;cursor:pointer}
+.venet-controls button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.venet-controls button[aria-disabled=true]{opacity:.45;cursor:default}
+.venet-counter{font-size:.84rem;color:var(--soft);font-variant-numeric:tabular-nums;min-width:3.5em;text-align:center}
