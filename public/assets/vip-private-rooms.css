@@ -27,3 +27,5 @@ dl{margin:2px 0 14px}dt{font-size:.86rem;color:var(--gold);font-weight:750;margi
 .request{padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:26px 0}
 .request h2{margin-top:0}ol{padding-inline-start:1.4em}.request li+li{margin-top:6px}
 footer{padding:14px 0 45px}
+
+.venet-photos a{display:block}.venet-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin-top:3px}.venet-more .media{aspect-ratio:4/3}.venet-photos figcaption{pointer-events:none}.venet-more figcaption{left:4px;bottom:4px;font-size:.7rem;padding:1px 4px}
