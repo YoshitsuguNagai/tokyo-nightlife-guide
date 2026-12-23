@@ -78,6 +78,7 @@ input:focus,textarea:focus,select:focus{outline:1px solid var(--gold)}
 .imp-cast{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
 @media(max-width:700px){.imp-row{grid-template-columns:1fr}.imp-row>div:nth-child(3){order:-1}}
 </style>
+<link rel="stylesheet" href="/assets/legal.css?v=1"><script src="/assets/legal-ui.js?v=1"></script><script src="/assets/legal-admin.js?v=1"></script>
 </head>
 <body>
 <div id="root"></div>
@@ -189,7 +190,7 @@ const F = {
  notifications:[{k:'store_id',l:'店舗',type:'store'},{k:'user_id',l:'送信先ユーザーID（空=全員）',type:'number'},{k:'template_ja',l:'メッセージ（日本語）',type:'textarea',tr:'template'},{k:'template_en',l:'メッセージ（English）',type:'textarea'},{k:'template_zh',l:'メッセージ（中文）',type:'textarea'},{k:'channel',l:'送信チャネル',type:'select',opts:{dm:'DM',email:'メール',line:'LINE'}},{k:'status',l:'状態',type:'select',opts:{draft:'下書き',sent:'送信済み'}}],
  settings:[{k:'key',l:'キー'},{k:'value',l:'値',type:'textarea'}]
 };
-const MENU = [['dashboard','▦','Dashboard'],['import','⇩','インポート'],['stores','◆','店舗'],['casts','◇','キャスト'],['cast-photos','▧','キャスト写真一括'],['areas','◎','エリア'],['users','◉','ユーザー'],['reviews','★','口コミ'],['messages','✉','DM'],['blogs','▤','ブログ'],['events','▣','イベント'],['coupons','▢','クーポン'],['notifications','♪','お知らせ・通知'],['settings','⚙','サイト設定']];
+const MENU = [['dashboard','▦','Dashboard'],['import','⇩','インポート'],['stores','◆','店舗'],['casts','◇','キャスト'],['cast-photos','▧','キャスト写真一括'],['areas','◎','エリア'],['users','◉','ユーザー'],['reviews','★','口コミ'],['messages','✉','DM'],['blogs','▤','ブログ'],['events','▣','イベント'],['notifications','♪','お知らせ・通知'],['settings','⚙','サイト設定'],['legal-pages','§','法的ページ管理'],['partner-agreement','§','店舗・キャスト規約']];
 
 async function render(){
   const root = document.getElementById('root');
@@ -207,13 +208,13 @@ async function render(){
   if (!STATS) return;
   AREAS = await API('/api/admin/areas'); STORES = await API('/api/admin/stores'); CASTS = await API('/api/admin/casts');
   const pend = STATS.pending_reviews || 0, unread = STATS.unread_msgs || 0;
-  const visMenu = MENU.filter(m => ME_ROLE==='admin' ? true
-    : ME_ROLE==='store' ? ['dashboard','stores','casts','users','reviews','messages','events','coupons','notifications'].includes(m[0])
-    : ['dashboard','casts','reviews','messages'].includes(m[0]));
+  const visMenu = MENU.filter(m => ME_ROLE==='admin' ? m[0]!=='partner-agreement'
+    : ME_ROLE==='store' ? ['dashboard','stores','casts','users','reviews','messages','events','notifications','partner-agreement'].includes(m[0])
+    : ['dashboard','casts','reviews','messages','partner-agreement'].includes(m[0]));
   if (!visMenu.find(m=>m[0]===VIEW)) VIEW='dashboard';
   root.innerHTML = `<div class="layout"><nav class="side"><h1>◆ <span>TNG Admin</span></h1>
     <div style="padding:0 12px 10px;font-size:10px;color:var(--sub)">${ME_ROLE==='admin'?'Super Admin':ME_ROLE==='store'?'Club Admin':'Cast'}</div>
-    ${visMenu.map(m=>`<a class="${VIEW===m[0]?'on':''}" onclick="go('${m[0]}')">${m[1]} <span>${m[2]}</span>${m[0]==='reviews'&&pend?`<b class="pend">${pend}</b>`:''}${m[0]==='messages'&&unread?`<b class="pend" style="background:#1f5fc0">${unread}</b>`:''}</a>`).join('')}
+    ${visMenu.map(m=>`<a class="${VIEW===m[0]?'on':''}" onclick="go('${m[0]}')"${['legal-pages','partner-agreement'].includes(m[0])?` aria-label="${m[2]}" title="${m[2]}"`:``}>${m[1]} <span>${m[2]}</span>${m[0]==='reviews'&&pend?`<b class="pend">${pend}</b>`:''}${m[0]==='messages'&&unread?`<b class="pend" style="background:#1f5fc0">${unread}</b>`:''}</a>`).join('')}
     <a onclick="pwChangeModal()">🔒 <span>パスワード変更</span></a>
     <a onclick="localStorage.removeItem('tng_admin_token');TOKEN='';render()">⏻ <span>ログアウト</span></a>
     ${ME_ROLE==='store' ? `<a href="/?store=${ME_STORE}" target="_blank">↗ <span>店舗ページを見る</span></a>`
@@ -224,19 +225,22 @@ async function render(){
   if (VIEW === 'dashboard') {
     let dashCards = [];
     if (STATS.scope === 'store') {
-      dashCards = [['未承認口コミ',pend,'alert'],['自店舗のキャスト',STATS.my_casts],['自店舗への口コミ',STATS.my_reviews],['自店舗宛DM',STATS.my_messages],['未読DM',STATS.unread_msgs,'alert2'],['予約希望',STATS.my_reservations],['イベント',STATS.my_events],['クーポン',STATS.my_coupons]];
+      dashCards = [['未承認口コミ',pend,'alert'],['自店舗のキャスト',STATS.my_casts],['自店舗への口コミ',STATS.my_reviews],['自店舗宛DM',STATS.my_messages],['未読DM',STATS.unread_msgs,'alert2'],['予約希望',STATS.my_reservations],['イベント',STATS.my_events]];
     } else if (STATS.scope === 'cast') {
       dashCards = [['自分への口コミ',STATS.my_reviews],['自分宛DM',STATS.my_messages],['未読DM',STATS.unread_msgs,'alert2']];
     } else {
-      dashCards = [['未承認口コミ',pend,'alert'],['店舗',STATS.stores],['キャスト',STATS.casts],['ユーザー',STATS.users],['口コミ(総数)',STATS.reviews],['DM',STATS.messages],['イベント',STATS.events],['クーポン',STATS.coupons],['ブログ',STATS.blogs]];
+      dashCards = [['未承認口コミ',pend,'alert'],['店舗',STATS.stores],['キャスト',STATS.casts],['ユーザー',STATS.users],['口コミ(総数)',STATS.reviews],['DM',STATS.messages],['イベント',STATS.events],['ブログ',STATS.blogs]];
     }
     main.innerHTML = `<div class="top"><h2>Dashboard</h2></div>
     ${pend?`<div class="notice">★ 未承認の口コミが <b>${pend}件</b> あります。<a href="javascript:go('reviews')">口コミ管理で確認する →</a></div>`:''}
     <div class="cards">
       ${dashCards.map(x=>`<div class="stat ${x[2]==='alert'&&x[1]?'alert':''}"><div style="color:var(--sub);font-size:11px">${x[0]}</div><b>${x[1]??0}</b></div>`).join('')}</div>
       <p style="margin-top:18px;color:var(--sub);font-size:12px;line-height:2">多言語項目は「日本語」を入力して <b>自動翻訳</b> ボタンを押すと英語・中国語が自動入力されます（後から修正可）。<br>画像は「ファイルを選択」からアップロード（Cloudinary設定で永続保存。README参照）。<br>キャストの追加写真を登録すると、サイト側でカルーセル（写真スライダー）表示になります。</p>`;
+    partnerReminder(main);
     return;
   }
+  if (VIEW === 'legal-pages') return renderLegalAdmin(main);
+  if (VIEW === 'partner-agreement') return renderPartnerAgreement(main);
   if (VIEW === 'cast-photos') return renderCastPhotoBulk(main);
   if (VIEW === 'import') return renderImport(main);
   if (VIEW === 'messages') return renderMessages(main);

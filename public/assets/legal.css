@@ -1,0 +1,41 @@
+/* Scoped legal UI: no changes to existing fixed bottom navigation. */
+.tng-legal-footer{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 18px;margin:20px auto 0;max-width:960px;line-height:1.5}
+.tng-legal-footer:empty{display:none}
+.tng-legal-footer a,.tng-legal-consent-links a{color:#d8bb72;text-decoration:underline;text-underline-offset:3px}
+.tng-legal-consent-links{font-size:12px;line-height:1.65;margin:8px 0}
+.tng-legal-consent-row{display:flex;gap:10px;align-items:flex-start;margin:9px 0 15px;line-height:1.6;text-align:left}
+.tng-legal-consent-row input[type=checkbox]{width:20px;height:20px;flex:0 0 20px;accent-color:#d8bb72}
+.tng-legal-consent-row label{color:inherit;font-size:13px}
+body.tng-legal-page{box-sizing:border-box;background:#0a0a0a;color:#f3ebdd;font:16px/1.7 system-ui,-apple-system,sans-serif;margin:0;min-height:100vh;overflow-wrap:anywhere}
+.tng-legal-page *{box-sizing:border-box}
+.tng-legal-page a{color:#d8bb72}
+.tng-legal-page header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px max(16px,calc((100vw - 960px)/2));background:#111;color:#d8bb72;border-bottom:1px solid #41381e}
+.tng-legal-page .brand{font-size:17px;font-weight:700;text-decoration:none}
+.tng-legal-page header nav{display:flex;gap:9px;flex-wrap:wrap}
+.tng-legal-page header nav a{padding:6px 11px;border:1px solid #3b3222;border-radius:20px;font-size:13px;text-decoration:none}
+.tng-legal-page [aria-current=page]{color:#101010;background:#d8bb72}
+.tng-legal-page main{max-width:960px;padding:24px 18px 50px;margin:auto}
+.tng-legal-page h1{font-size:clamp(24px,5vw,39px);color:#e7ce90;line-height:1.3}
+.tng-legal-page h2{font-size:clamp(18px,3vw,23px);font-weight:600;color:#e7ce90;margin-top:28px;line-height:1.45}
+.tng-legal-page #legal-body p{white-space:pre-line}
+.tng-legal-page #legal-meta,.tng-legal-page .legal-note{font-size:13px;color:#c7beaa}
+.tng-legal-page .legal-eyebrow{font-size:11px;letter-spacing:.16em;color:#d8bb72}
+.tng-legal-page footer{border-top:1px solid #41381e;padding:22px 16px calc(22px + env(safe-area-inset-bottom));text-align:center}
+.tng-legal-page .legal-form{padding:20px;border:1px solid #514428;border-radius:14px;max-width:700px}
+.tng-legal-page .legal-field{display:grid;gap:6px;margin:0 0 14px}
+.tng-legal-page input:not([type=checkbox]),.tng-legal-page textarea,.tng-legal-page select{width:100%;min-width:0;background:#161616;color:#f3ebdd;border:1px solid #645638;border-radius:7px;padding:10px;font:inherit}
+.tng-legal-page .legal-btn{display:block;width:100%;background:#d8bb72;color:#17130b;padding:12px;border:0;border-radius:8px;font:inherit;font-weight:bold;cursor:pointer}
+.tng-legal-page button:disabled{opacity:.5;cursor:wait}
+@media(max-width:600px){.tng-legal-page header{gap:9px;padding:12px 16px}.tng-legal-page .legal-form{padding:12px}.tng-legal-footer{gap:8px 12px}.tng-legal-page header nav{margin-left:auto}}
+/* Admin only */
+.legal-admin-box{margin:16px 0;padding:clamp(10px,2vw,18px);border:1px solid var(--line,#4b3e24);border-radius:10px;background:var(--bg2,#151515);overflow-wrap:anywhere}
+.legal-admin-box h3,.legal-admin-box h4{margin:0 0 12px}
+.legal-admin-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.legal-admin-controls select,.legal-admin-box select,.legal-admin-box input:not([type=checkbox]),.legal-admin-box textarea{background:var(--bg,#0a0a0a);color:var(--txt,#fff);border:1px solid var(--line,#594a2c);padding:10px;border-radius:6px;font:inherit;max-width:100%}
+.legal-admin-box input:not([type=checkbox]),.legal-admin-box textarea{display:block;width:100%;margin:6px 0 16px}
+.legal-admin-preview{padding:14px;background:#111;border-radius:8px;line-height:1.7}
+.legal-admin-preview p,.legal-admin-box article p,.legal-admin-contact-body{white-space:pre-wrap}
+.legal-admin-note{color:#f1d78c;margin:12px 0}
+.legal-admin-review{display:flex;align-items:flex-start;gap:9px;line-height:1.5;margin:12px 0}.legal-admin-review input[type=checkbox]{width:20px;min-height:0;height:20px;flex:0 0 20px;padding:0;margin:2px 0 0;accent-color:#d8bb72}
+.legal-admin-status{color:#e3c16e}
+.legal-admin-history{border-bottom:1px solid var(--line,#49402e);padding-bottom:8px}

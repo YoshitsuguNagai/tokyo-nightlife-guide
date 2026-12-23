@@ -164,6 +164,7 @@ function adminOnly(req, res, next) {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
   next();
 }
+const legal = require('./legal').mountLegal(app, {db, auth, adminOnly});
 /* リソース所有権チェック: admin=全権限 / store=自店舗のみ / cast=自分のみ */
 const owns = {
   stores:  (u,id)=> u.role==='admin' || (u.role==='store' && u.store_id===id),
@@ -366,9 +367,18 @@ app.post('/api/auth/register', (req, res) => {
   const { name, email, password, country, language } = req.body;
   if (!email || !password) return res.status(400).json({ error: 'email & password required' });
   try {
-    const r = db.prepare('INSERT INTO users (name,email,password_hash,country,language) VALUES (?,?,?,?,?)')
-      .run(clean(name), clean(email).toLowerCase(), hashPassword(String(password)), clean(country), clean(language || 'en'));
-    res.json({ token: makeToken(r.lastInsertRowid), user: { id: r.lastInsertRowid, name, email, role: 'user' } });
+    const create = db.transaction(() => {
+      const error = legal.validateRegistration(req.body);
+      if (error) return {error};
+      const r = db.prepare('INSERT INTO users (name,email,password_hash,country,language) VALUES (?,?,?,?,?)')
+        .run(clean(name), clean(email).toLowerCase(), hashPassword(String(password)), clean(country), clean(language || 'en'));
+      const user = { id: r.lastInsertRowid, name, email, role: 'user' };
+      legal.registerConsents(user, req.body);
+      return { token: makeToken(r.lastInsertRowid), user };
+    });
+    const result = create();
+    if (result.error) return res.status(409).json(result);
+    res.json(result);
   } catch (e) { res.status(400).json({ error: 'email already registered' }); }
 });
 app.post('/api/auth/login', (req, res) => {

@@ -1,0 +1,7 @@
+# Legal drafts are private until the owner approves publication. Never commit this seed in public GitHub.
+legal-copy.json
+node_modules/
+test-output/
+data.sqlite*
+
+node_modules

@@ -275,6 +275,7 @@ body:has(#app .fixed-cta a[href^="/contact.html?"]) .footer-consult{display:none
 </style>
 <link rel="sitemap" type="application/xml" href="https://tokyo-nightlife-guide.onrender.com/guides-sitemap.xml">
 <link rel="stylesheet" href="/assets/concierge.css"><script src="/assets/concierge.js" defer></script>
+<link rel="stylesheet" href="/assets/legal.css?v=1"><script src="/assets/legal-ui.js?v=1"></script>
 </head>
 <body>
 <svg class="venue-logo-effects" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -290,7 +291,7 @@ body:has(#app .fixed-cta a[href^="/contact.html?"]) .footer-consult{display:none
   <button type="button" class="home-jump" id="home-jump" onclick="go('home')" hidden></button>
 </header>
 <main id="app"></main>
-<footer>◆ <span class="logo notranslate" id="f_sitename" translate="no">Tokyo Nightlife Guide</span><br><br>Discover the best clubs &amp; nightlife experiences in Tokyo.<br><a class="tng-invite footer-consult" data-tng-invite hidden></a></footer>
+<footer>◆ <span class="logo notranslate" id="f_sitename" translate="no">Tokyo Nightlife Guide</span><br><br>Discover the best clubs &amp; nightlife experiences in Tokyo.<br><a class="tng-invite footer-consult" data-tng-invite hidden></a><div class="tng-legal-footer" id="tng-legal-footer"></div></footer>
 <nav class="footer-nav" id="fnav"></nav>
 <script>
 /* ================= inline SVG icons (統一デザイン) ================= */
@@ -1666,16 +1667,18 @@ async function submitReview(storeId,castId,btn){
 }
 function pwToggle(id, btn){ const el = document.getElementById(id); const show = el.type === 'password'; el.type = show ? 'text' : 'password'; btn.innerHTML = ic(show ? 'eyeOff' : 'eye', 17); }
 function loginModal(){
-  modal(`<h3>${t('login')} / ${t('register')}</h3>
+  const m=modal(`<h3>${t('login')} / ${t('register')}</h3>
   <div class="field"><label>Name (${t('register')})</label><input id="au-n"></div>
   <div class="field"><label>Email</label><input id="au-e" type="email"></div>
   <div class="field"><label>Password</label><div class="pw"><input id="au-p" type="password"><button type="button" class="eye" onclick="pwToggle('au-p',this)">${ic('eye',17)}</button></div></div>
-  <div class="row"><button type="button" class="btn" onclick="authDo('login')">${t('login')}</button><button type="button" class="btn ghost" onclick="authDo('register')">${t('register')}</button></div>`);
+  <div class="row"><button type="button" class="btn" onclick="authDo('login')">${t('login')}</button><button type="button" class="btn ghost" data-legal-register disabled onclick="authDo('register')">${t('register')}</button></div><div data-legal-registration></div>`);
+  TNGLegal.populateRegister(m,LANG);
 }
 async function authDo(mode){
   const body = { email: document.getElementById('au-e').value, password: document.getElementById('au-p').value, name: document.getElementById('au-n').value, language: LANG };
+  if(mode==='register')Object.assign(body,TNGLegal.agreementPayload(document.querySelector('#au-e')?.closest('.modal')));
   const r = await API('/api/auth/' + mode, { method:'POST', body: JSON.stringify(body) });
-  if (r.error) return toast(r.error);
+  if (r.error) return toast(r.error==='legal_consent_required_or_changed'?TNGLegal.registrationError(LANG):r.error);
   TOKEN = r.token; localStorage.setItem('tng_token', TOKEN); ME = r.user;
   document.querySelector('.modal') && document.querySelector('.modal').remove();
   toast(ME.name || ME.email);
@@ -1707,6 +1710,7 @@ async function render(){
     }
   }
   const nav = [['home','home',t('home')],['stores','search',t('find_club')],['casts','users',t('find_girl')],['events','calendar',t('events')],['mypage','user',t('mypage')]];
+  TNGLegal.loadFooter(document.getElementById('tng-legal-footer'),LANG);
   document.getElementById('fnav').innerHTML = nav.map(n => `<a class="${p.name===n[0]?'on':''}" href="javascript:go('${n[0]}')">${ic(n[1],19)}<span>${n[2]}</span></a>`).join('');
   document.querySelectorAll('.car').forEach(el => { if (!el._init) { el._init = 1; carInit(el.id, el.querySelectorAll('.car-slide').length); } });
   if (p.name === 'casts') renderCastList();
