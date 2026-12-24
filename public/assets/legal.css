@@ -1,7 +1,29 @@
 /* Scoped legal UI: no changes to existing fixed bottom navigation. */
-.tng-legal-footer{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 18px;margin:20px auto 0;max-width:960px;line-height:1.5}
+/* Support cards: independently scoped to the existing legal footer container. */
+.tng-legal-footer{box-sizing:border-box;display:block;max-width:960px;margin:24px auto 0;padding:20px 0 0;border-top:1px solid #4a4030;background:#0d0d0f;line-height:1.45;text-align:center;letter-spacing:normal}
 .tng-legal-footer:empty{display:none}
-.tng-legal-footer a,.tng-legal-consent-links a{color:#d8bb72;text-decoration:underline;text-underline-offset:3px}
+.tng-legal-footer *, .tng-legal-footer *::before,.tng-legal-footer *::after{box-sizing:border-box}
+.tng-legal-footer .tng-support-title{margin:0 0 4px;color:#d4b675;font-family:var(--serif,Georgia,'Times New Roman',serif);font-weight:600;font-size:clamp(18px,5vw,25px);line-height:1.3;letter-spacing:.035em}
+.tng-legal-footer .tng-support-subtitle{margin:0;color:#a79e91;font-size:12px;line-height:1.5}
+.tng-legal-footer .tng-support-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:13px}
+.tng-legal-footer .tng-support-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:124px;padding:12px 6px;border:1px solid #4a4030;border-radius:10px;background:#161618;color:#e9e2d6;text-decoration:none;text-align:center;line-height:1.4;letter-spacing:normal;overflow-wrap:anywhere;transition:background-color .15s,border-color .15s}
+.tng-legal-footer .tng-support-card:focus-visible{outline:2px solid #d4b675;outline-offset:3px}
+.tng-legal-footer .tng-support-icon{color:#d4b675;width:24px;height:24px;flex:none}
+.tng-legal-footer .tng-support-names{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;width:100%}
+.tng-legal-footer .tng-support-main{font-size:clamp(12.5px,3.5vw,15px);font-weight:500;line-height:1.45;color:#e9e2d6;max-width:15em;text-wrap:balance;overflow-wrap:anywhere}
+@media(max-width:639px){.tng-legal-footer .tng-support-ja-line{display:block}}
+.tng-legal-footer .tng-support-en{color:#b69b68;font:600 10.5px/1.3 var(--serif,Georgia,'Times New Roman',serif);letter-spacing:.015em;max-width:100%;text-wrap:balance;overflow-wrap:anywhere}
+.tng-legal-footer .tng-support-contact{grid-column:1/-1;flex-direction:row;text-align:left;justify-content:flex-start;min-height:66px;padding:13px 16px;background:#1e1a14;border-color:#9f8150;gap:14px}
+.tng-legal-footer .tng-support-contact .tng-support-names{align-items:flex-start;flex:1;gap:3px}
+.tng-legal-footer .tng-support-contact .tng-support-main{font-size:16px;max-width:none}
+.tng-legal-footer .tng-support-contact .tng-support-en{font-size:12px}
+.tng-legal-footer .tng-support-arrow{color:#d4b675;width:20px;height:20px;flex:none}
+/* When only an odd number is published, center the remaining half-width card. */
+@media(max-width:639px){.tng-legal-footer .tng-support-card:not(.tng-support-contact):last-child:nth-child(odd){grid-column:1/-1;width:calc((100% - 10px)/2);justify-self:center}}
+@media(min-width:640px){.tng-legal-footer .tng-support-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.tng-legal-footer .tng-support-card{min-height:124px;padding:15px 10px}.tng-legal-footer .tng-support-contact{min-height:66px;padding:14px 20px}}
+@media(hover:hover){.tng-legal-footer .tng-support-card:hover{background:#201d18;border-color:#b69b68}}
+@media(prefers-reduced-motion:reduce){.tng-legal-footer .tng-support-card{transition:none}}
+.tng-legal-consent-links a{color:#d8bb72;text-decoration:underline;text-underline-offset:3px}
 .tng-legal-consent-links{font-size:12px;line-height:1.65;margin:8px 0}
 .tng-legal-consent-row{display:flex;gap:10px;align-items:flex-start;margin:9px 0 15px;line-height:1.6;text-align:left}
 .tng-legal-consent-row input[type=checkbox]{width:20px;height:20px;flex:0 0 20px;accent-color:#d8bb72}
@@ -26,7 +48,7 @@ body.tng-legal-page{box-sizing:border-box;background:#0a0a0a;color:#f3ebdd;font:
 .tng-legal-page input:not([type=checkbox]),.tng-legal-page textarea,.tng-legal-page select{width:100%;min-width:0;background:#161616;color:#f3ebdd;border:1px solid #645638;border-radius:7px;padding:10px;font:inherit}
 .tng-legal-page .legal-btn{display:block;width:100%;background:#d8bb72;color:#17130b;padding:12px;border:0;border-radius:8px;font:inherit;font-weight:bold;cursor:pointer}
 .tng-legal-page button:disabled{opacity:.5;cursor:wait}
-@media(max-width:600px){.tng-legal-page header{gap:9px;padding:12px 16px}.tng-legal-page .legal-form{padding:12px}.tng-legal-footer{gap:8px 12px}.tng-legal-page header nav{margin-left:auto}}
+@media(max-width:600px){.tng-legal-page header{gap:9px;padding:12px 16px}.tng-legal-page .legal-form{padding:12px}.tng-legal-page header nav{margin-left:auto}}
 /* Admin only */
 .legal-admin-box{margin:16px 0;padding:clamp(10px,2vw,18px);border:1px solid var(--line,#4b3e24);border-radius:10px;background:var(--bg2,#151515);overflow-wrap:anywhere}
 .legal-admin-box h3,.legal-admin-box h4{margin:0 0 12px}

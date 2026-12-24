@@ -19,6 +19,24 @@
   function localDate(v,l) {
     return new Intl.DateTimeFormat(l==='zh'?'zh-CN':l,{year:'numeric',month:'short',day:'numeric',timeZone:'Asia/Tokyo'}).format(new Date(v));
   }
+  // Support menu uses the existing page listing and language routing. SVGs match
+  // the site's 24px, rounded line-icon style; only known published pages appear.
+  const SUPPORT_ITEMS = [
+    ['about','ABOUT US','M3 22h18M5 22V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v19M17 9h3v13M9 6h4M9 10h4M9 14h4M10 22v-4h2v4'],
+    ['terms','TERMS OF SERVICE','M6 2h8l6 6v14H6zM14 2v6h6M9 12h8M9 16h8'],
+    ['privacy','PRIVACY POLICY','M12 2l8 3.5V11c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5.5zM8.5 12l2.5 2.5 4.5-5'],
+    ['legal-notice','LEGAL NOTICE','M12 2v20M5 22h14M3 6h18M6 6l-4 8h8L6 6zM18 6l-4 8h8l-4-8z'],
+    ['cancellation','CANCELLATION & REFUND','M16 2v4M8 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 13l6 6m0-6-6 6'],
+    ['partner-terms','PARTNER TERMS','M2 12l4-7 5 2M22 12l-4-7-5 2-4.5 4.5 2 2c.8.8 2 .8 2.8 0l1.7-1.7 5.7 5.7M2 12l3.5 3.5M22 12l-2 3.5M5.5 15.5l2-2 2 2-2 2zM7.5 17.5l2-2 2 2-2 2zM9.5 19.5l2-2 2 2-2 2zM13.5 19.5l2 1.5 2-2-3-3m3 3 2-2-3-3'],
+    ['contact','CONTACT US','M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM2 6l10 8L22 6']
+  ];
+  const SUPPORT_JA_LINES = {privacy:['プライバシー','ポリシー'],'legal-notice':['特定商取引法に','基づく表記'],cancellation:['キャンセル・','返金ポリシー'],'partner-terms':['店舗・キャスト向け','利用規約']};
+  const SUPPORT_COPY = {ja:'ご利用案内・サポート',en:'',zh:'使用指南与支持'};
+  const supportIcon=d=>{
+    const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');
+    for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(k,v);
+    const path=document.createElementNS(ns,'path');path.setAttribute('d',d);svg.append(path);return svg;
+  };
   async function loadFooter(container,l) {
     if(!container)return;
     container.dataset.lang=l;
@@ -26,9 +44,31 @@
     try{
       const {pages}=await json('/api/legal/pages');
       if(!container.isConnected||container.dataset.lang!==captured)return;
-      container.replaceChildren();if(!pages.length)return;
-      container.setAttribute('aria-label',label(l).links);
-      for(const p of pages) {const title=p.titles[locale(l)];if(title)container.append(el('a',title,{href:link(p.slug,l)}));}
+      container.replaceChildren();
+      const published=new Map(pages.map(p=>[p.slug,p]));
+      const language=locale(l), items=SUPPORT_ITEMS.filter(([slug])=>published.get(slug)?.titles?.[language]);
+      if(!items.length)return;
+      const heading=el('h2','INFORMATION & SUPPORT',{class:'tng-support-title',lang:'en'});
+      container.setAttribute('aria-label',SUPPORT_COPY[language]||'Information & support');
+      const grid=el('div',undefined,{class:'tng-support-grid'});
+      for(const [slug,english,icon] of items){
+        const title=published.get(slug).titles[language];
+        const card=el('a',undefined,{href:link(slug,l),class:'tng-support-card'+(slug==='contact'?' tng-support-contact':'')});
+        const pic=supportIcon(icon);pic.setAttribute('class','tng-support-icon');
+        const names=el('span',undefined,{class:'tng-support-names'});
+        const main=el('span',undefined,{class:'tng-support-main'});
+        const lines=language==='ja'&&SUPPORT_JA_LINES[slug];
+        if(lines&&lines.join('')===title)for(const line of lines)main.append(el('span',line,{class:'tng-support-ja-line'}));
+        else main.textContent=title;
+        names.append(main);
+        if(language!=='en'&&title.toUpperCase()!==english)names.append(el('span',english,{class:'tng-support-en',lang:'en'}));
+        card.append(pic,names);
+        if(slug==='contact'){const arrow=supportIcon('m9 6 6 6-6 6');arrow.setAttribute('class','tng-support-arrow');card.append(arrow);}
+        grid.append(card);
+      }
+      container.append(heading);
+      if(SUPPORT_COPY[language])container.append(el('p',SUPPORT_COPY[language],{class:'tng-support-subtitle'}));
+      container.append(grid);
     }catch{if(container.dataset.lang===captured)container.replaceChildren();}
   }
   async function populateRegister(modal,l) {
