@@ -90,6 +90,7 @@ function prepareCastYouTube(req, res) {
 
 const app = express();
 app.use(express.json({ limit: '12mb' })); // base64画像アップロード許容
+require('./seo').mountSeo(app,{db});
 app.use(express.static(path.join(__dirname, 'public')));
 const UPLOAD_DIR = path.join(__dirname, 'public', 'uploads');
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });

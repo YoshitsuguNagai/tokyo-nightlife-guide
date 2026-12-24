@@ -1,5 +1,13 @@
 (() => {
 'use strict';
+// Load optional same-origin analytics controller on public static pages.
+// It alone owns consent and may load the Google tag only after approval.
+if(!document.getElementById('tng-analytics-js')){
+ const analytics=document.createElement('script');
+ analytics.id='tng-analytics-js';analytics.src='/assets/analytics.js?v=1';
+ document.head.append(analytics);
+}
+
 const wording = {
  ja:{home:'ホームへ戻る',language:'言語切り替え',title:'TNGコンシェルジュへのご相談',cta:'TNGに相談する',lead:'六本木のお店選び、VIP個室、接待やお祝いでのご来店について、店舗ではなくTNGへ直接ご相談いただく窓口です。',ways:'お問い合わせ方法',wait:'現在、お問い合わせ先を準備しています。このページからはまだ送信できません。',info:'ご相談の際にお知らせいただきたいこと',list:['ご希望の日時（日本時間）・人数','ご予算・VIP席や個室のご希望','ご利用目的・ご希望の言語'],note:'ご相談だけでは予約は確定しません。パスポート番号やカード情報は送らないでください。',mail:'メールで相談する',wa:'WhatsAppで相談する',wechat:'WeChat（微信）で相談する',line:'LINEで相談する',qr:'TNGのWeChat連絡先QRコード',subject:'TNGへの来店相談'},
  en:{home:'Back to home',language:'Language',title:'Contact the TNG Concierge',cta:'Contact TNG',lead:'Contact TNG directly, not the venue, for guidance on Roppongi nightlife, VIP private rooms, business entertaining or a special occasion.',ways:'How to contact us',wait:'We’re setting up our contact channels. This page does not accept messages yet.',info:'What to include in your inquiry',list:['Preferred date and time (Japan time) and number of guests','Budget and whether you prefer VIP seating or a private room','Occasion and preferred language'],note:'An inquiry is not a confirmed reservation. Please don’t send passport numbers or payment card details.',mail:'Email TNG',wa:'Chat on WhatsApp',wechat:'Contact us on WeChat',line:'Chat on LINE',qr:'TNG contact QR code for WeChat',subject:'TNG concierge inquiry'},

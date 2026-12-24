@@ -1,0 +1,12 @@
+.tng-cookie-settings{display:inline-block;margin:18px auto 0;min-height:44px;padding:8px 13px;border:1px solid #4a4030;border-radius:8px;background:#161618;color:#d4b675;font:inherit;font-size:13px;cursor:pointer}
+.tng-cookie-banner{box-sizing:border-box;position:fixed;z-index:90;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(720px,calc(100% - 24px));max-height:min(50vh,calc(100vh - 32px));overflow:auto;padding:18px;color:#e9e2d6;background:#161618;border:1px solid #927b4f;border-radius:12px;box-shadow:0 4px 22px #0006;font-family:system-ui,sans-serif;text-align:left;line-height:1.5}
+.tng-cookie-banner[hidden],.tng-cookie-settings[hidden]{display:none!important}
+body:has(#fnav) .tng-cookie-banner{bottom:calc(66px + env(safe-area-inset-bottom));max-height:calc(100vh - 142px - env(safe-area-inset-bottom))}
+body.has-cta .tng-cookie-banner{bottom:calc(142px + env(safe-area-inset-bottom));max-height:calc(100vh - 218px - env(safe-area-inset-bottom))}
+.tng-cookie-banner h2{margin:0 0 8px;font-size:17px;font-weight:650;line-height:1.35;color:#e9e2d6}
+.tng-cookie-banner p{margin:0 0 10px;color:#e9e2d6;font-size:13px}
+.tng-cookie-banner a{color:#d4b675;text-decoration:underline;text-underline-offset:3px}
+.tng-cookie-actions{display:flex;gap:10px}
+.tng-cookie-actions button{flex:1;min-height:44px;padding:10px;border:1px solid #927b4f;border-radius:8px;background:#26221b;color:#f4dfaa;font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.tng-cookie-banner :focus-visible,.tng-cookie-settings:focus-visible{outline:2px solid #e9e2d6;outline-offset:3px}
+@media(max-width:380px){.tng-cookie-banner{padding:12px}.tng-cookie-banner p{font-size:12px}}

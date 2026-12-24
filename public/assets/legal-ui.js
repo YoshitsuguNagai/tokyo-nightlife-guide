@@ -1,6 +1,9 @@
 /* Shared legal UI. No translation API: each language is reviewed and edited separately. */
 (() => {
   'use strict';
+  if(document.querySelector('[data-legal-page]')&&!document.getElementById('tng-analytics-js')){
+    const analytics=document.createElement('script');analytics.id='tng-analytics-js';analytics.src='/assets/analytics.js?v=1';document.head.append(analytics);
+  }
   const LANG = {ja:'日本語',en:'EN',zh:'中文'}; // Extend alongside legal.js.
   const C = {
     ja:{links:'運営・法的情報',back:'ホームへ戻る',updated:'更新日',version:'バージョン',unavailable:'このページは現在公開されていません。',loading:'読み込み中…',name:'お名前',email:'メールアドレス',phone:'電話番号（任意）',type:'お問い合わせ種別',body:'お問い合わせ内容',agree:'プライバシーポリシーを読み、個人情報の取り扱いに同意します。',submit:'送信',note:'パスワード、パスポート番号、クレジットカード番号等の機密情報は入力しないでください。',sent:'お問い合わせを受け付けました。予約が確定したわけではありません。',failed:'送信できませんでした。内容を確認し、再度お試しください。',select:'選択してください',termsAgreement:'利用規約とプライバシーポリシーを読み、同意します。',terms:'利用規約',privacy:'プライバシーポリシー',registrationError:'最新の利用規約・プライバシーポリシーへの同意が必要です。',types:['店舗情報','予約','サービス内容','掲載希望','登録店舗・キャスト','広告・業務提携','個人情報','その他']},
@@ -133,8 +136,9 @@
     form.addEventListener('submit',async e=>{
       e.preventDefault();if(!form.reportValidity())return;submit.disabled=true;status.textContent=c.loading;
       try{
-        await json('/api/legal/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.value,email:email.value,phone:phone.value,category:select.value,body:body.value,website:honeypot.value,language:locale(l),privacy_consent:box.checked,privacy_version:privacy.version})});
+        const result=await json('/api/legal/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.value,email:email.value,phone:phone.value,category:select.value,body:body.value,website:honeypot.value,language:locale(l),privacy_consent:box.checked,privacy_version:privacy.version})});
         form.reset();status.textContent=c.sent;
+        if(result.ok===true)window.TNGAnalytics?.contactComplete();
       }catch{status.textContent=c.failed;}finally{submit.disabled=false;}
     });
   }

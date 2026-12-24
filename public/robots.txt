@@ -1,4 +1,4 @@
 User-agent: *
 Disallow:
 
-Sitemap: https://tokyo-nightlife-guide.onrender.com/guides-sitemap.xml
+Sitemap: https://tngtokyo.jp/sitemap.xml

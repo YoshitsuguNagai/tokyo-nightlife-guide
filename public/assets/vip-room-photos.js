@@ -1,4 +1,12 @@
 (() => {
+// Load optional same-origin analytics controller on public static pages.
+// It alone owns consent and may load the Google tag only after approval.
+if(!document.getElementById('tng-analytics-js')){
+ const analytics=document.createElement('script');
+ analytics.id='tng-analytics-js';analytics.src='/assets/analytics.js?v=1';
+ document.head.append(analytics);
+}
+
  for (const gallery of document.querySelectorAll('[data-photo-carousel]')) {
   const track = gallery.querySelector('.venet-track');
   const slides = Array.from(track.children);

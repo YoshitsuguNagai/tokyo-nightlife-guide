@@ -106,8 +106,9 @@ function mountLegal(app,{db,auth,adminOnly}){
     res.json(p);
   });
   app.get('/legal/:slug',noStore,(req,res)=>{
-    if(!publicPage(req.params.slug))return res.status(404).send('Not published');
-    res.set('X-Content-Type-Options','nosniff').sendFile(path.join(__dirname,'public','legal.html'));
+    const page=publicPage(req.params.slug);
+    if(!page)return res.status(404).set('X-Robots-Tag','noindex').send('Not published');
+    return require('./seo').renderLegal(req,res,page);
   });
   app.get('/api/legal/admin/pages',noStore,auth,adminOnly,(_req,res)=>res.json({languages:LANGS,pages:SLUGS.map(adminPage)}));
   // Import a private, separately supplied draft JSON after safe deployment.

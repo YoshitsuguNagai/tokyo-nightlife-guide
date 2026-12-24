@@ -273,9 +273,9 @@ body:has(#app .fixed-cta a[href^="/contact.html?"]) .footer-consult{display:none
 .visit-price-grid .btn{margin-top:10px}
 @media(max-width:540px){.visit-price-grid{grid-template-columns:1fr}}
 </style>
-<link rel="sitemap" type="application/xml" href="https://tokyo-nightlife-guide.onrender.com/guides-sitemap.xml">
-<link rel="stylesheet" href="/assets/concierge.css"><script src="/assets/concierge.js" defer></script>
-<link rel="stylesheet" href="/assets/legal.css?v=footer-cards-1"><script src="/assets/legal-ui.js?v=footer-cards-1"></script>
+<link rel="sitemap" type="application/xml" href="https://tngtokyo.jp/sitemap.xml">
+<link rel="stylesheet" href="/assets/concierge.css"><script src="/assets/concierge.js?v=analytics-1" defer></script>
+<link rel="stylesheet" href="/assets/legal.css?v=footer-cards-1"><script src="/assets/legal-ui.js?v=analytics-1"></script>
 </head>
 <body>
 <svg class="venue-logo-effects" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -293,6 +293,7 @@ body:has(#app .fixed-cta a[href^="/contact.html?"]) .footer-consult{display:none
 <main id="app"></main>
 <footer>◆ <span class="logo notranslate" id="f_sitename" translate="no">Tokyo Nightlife Guide</span><br><br>Discover the best clubs &amp; nightlife experiences in Tokyo.<br><a class="tng-invite footer-consult" data-tng-invite hidden></a><div class="tng-legal-footer" id="tng-legal-footer"></div></footer>
 <nav class="footer-nav" id="fnav"></nav>
+<script id="tng-analytics-js" src="/assets/analytics.js?v=1"></script>
 <script>
 /* ================= inline SVG icons (統一デザイン) ================= */
 const ICONS = {
@@ -736,6 +737,7 @@ const L = (o, f) => o[f + '_' + LANG] || o[f + '_en'] || o[f + '_ja'] || '';
 /* 言語一元管理: localStorage + <html lang> + ボタン状態。Chrome の自動翻訳は translate="no" で無効化済み */
 function setLang(l){
   if (!I[l]) l = 'en';
+  window.TNGAnalytics?.languageChange(l,LANG);
   LANG = l;
   try { localStorage.setItem('tng_lang', l); } catch(e){}
   document.documentElement.lang = l;
@@ -756,7 +758,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const grad = h => `linear-gradient(135deg, hsl(${h||45},42%,20%), hsl(${(h||45)+38},50%,11%))`;
 const stars = n => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
 function toast(msg){ const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = esc(msg); document.body.appendChild(d); setTimeout(() => d.remove(), 2500); }
-function modal(html){ const m = document.createElement('div'); m.className = 'modal'; m.onclick = e => { if (e.target === m) m.remove(); }; m.innerHTML = `<div class="box" style="position:relative"><button type="button" onclick="this.closest('.modal').remove()" style="position:absolute;top:12px;right:12px;background:none;border:1px solid var(--line);color:var(--sub);border-radius:50%;width:32px;height:32px;cursor:pointer">✕</button>${html}</div>`; document.body.appendChild(m); return m; }
+function modal(html){ window.TNGAnalytics?.privacyStart(); const m = document.createElement('div'); m.className = 'modal'; m.onclick = e => { if (e.target === m) m.remove(); }; m.innerHTML = `<div class="box" style="position:relative"><button type="button" onclick="this.closest('.modal').remove()" style="position:absolute;top:12px;right:12px;background:none;border:1px solid var(--line);color:var(--sub);border-radius:50%;width:32px;height:32px;cursor:pointer">✕</button>${html}</div>`; document.body.appendChild(m); return m; }
 function needLogin(){ if (ME) return false; toast(t('need_login')); loginModal(); return true; }
 const imgStyle = (url, h) => url ? `background-image:url('${esc(url)}')` : `background:${grad(h)}`;
 const photoArr = (json, main) => { let a = []; try { a = JSON.parse(json || '[]'); } catch(e){} if (main) a.unshift(main); return a; };
@@ -1163,7 +1165,7 @@ function guideCard(b) {
     ? `<div class="guide-cover"><img src="/assets/guide-covers/${cover}" alt="" width="720" height="480" loading="lazy" decoding="async"><span>${TNG_GUIDE_IMAGE_LABEL[l]}</span></div>`
     : `<div class="ph" style="height:118px;background:${grad(b.hue)}">${ic('book',32)}</div>`;
   const art=`${visual}<div class="bd"><span class="tag g">${esc(g?.[0]||b.category||'')}</span><h3 style="margin-top:7px">${esc(g?.[1]||L(b,'title'))}</h3><div class="meta">${esc(g?.[2]||b.seo_description||'')}</div></div>`;
-  if(g)return `<a class="card" style="display:block;text-decoration:none;color:inherit" href="https://tokyo-nightlife-guide.onrender.com/guides/${l}/${b.slug}.html">${art}</a>`;
+  if(g)return `<a class="card" style="display:block;text-decoration:none;color:inherit" href="https://tngtokyo.jp/guides/${l}/${b.slug}.html">${art}</a>`;
   return `<button type="button" class="card" style="padding:0;text-align:inherit;color:inherit" data-blog="${esc(b.slug)}" onclick="go('blog',this.dataset.blog)">${art}</button>`;
 }
 async function pageHome(){
@@ -1204,6 +1206,7 @@ function doSearch(sq, sa, sg, sb){
   if (v('cz') && v('cz').classList.contains('on')) p.set('lang', 'zh');
   if (v('cf') && v('cf').classList.contains('on')) p.set('foreigner', '1');
   if (v('cc') && v('cc').classList.contains('on')) p.set('card', '1');
+  window.TNGAnalytics?.areaSearch(v(sa)?.value,'stores');
   go('stores', p.toString());
 }
 async function pageStores(qs){
@@ -1505,7 +1508,7 @@ function castChip(k, v, el){
   if (el) el.classList.toggle('on', (CAST_F[k]||[]).includes(v));
   renderCastList();
 }
-function castSel(k, v){ if(v) CAST_F[k]=[v]; else delete CAST_F[k]; renderCastList(); }
+function castSel(k, v){ if(k==='area')window.TNGAnalytics?.areaSearch(v,'casts'); if(v) CAST_F[k]=[v]; else delete CAST_F[k]; renderCastList(); }
 async function renderCastList(){
   const p = new URLSearchParams();
   Object.entries(CAST_F).forEach(([k, v]) => {
@@ -1687,6 +1690,7 @@ async function authDo(mode){
 
 /* ================= router ================= */
 async function render(){
+  window.TNGAnalytics?.begin(PAGE);
   document.body.classList.toggle('has-cta', PAGE.name === 'store' || PAGE.name === 'cast');
   markLang();
   const homeJump = document.getElementById('home-jump');
@@ -1714,6 +1718,8 @@ async function render(){
   document.getElementById('fnav').innerHTML = nav.map(n => `<a class="${p.name===n[0]?'on':''}" href="javascript:go('${n[0]}')">${ic(n[1],19)}<span>${n[2]}</span></a>`).join('');
   document.querySelectorAll('.car').forEach(el => { if (!el._init) { el._init = 1; carInit(el.id, el.querySelectorAll('.car-slide').length); } });
   if (p.name === 'casts') renderCastList();
+  const validDetail = p.name==='blog' ? !!app.querySelector('h2') : !['store','cast','event'].includes(p.name) || !!app.querySelector('h1');
+  window.TNGAnalytics?.view(p,language,validDetail);
 }
 function setSiteName(){
   const n = LANG === 'ja' ? (SETTINGS.site_name_ja || SETTINGS.site_name) : LANG === 'zh' ? (SETTINGS.site_name_zh || SETTINGS.site_name) : SETTINGS.site_name;
@@ -1729,9 +1735,11 @@ function setSiteName(){
     const query = qs.toString();
     history.replaceState(history.state, '', location.pathname + (query ? '?' + query : '') + location.hash);
   }
-  const qStore = qs.get('store'), qCast = qs.get('cast');
+  const qStore = qs.get('store'), qCast = qs.get('cast'), qEvent = qs.get('event'), qBlog = qs.get('blog');
   if (qStore) PAGE = { name:'store', arg: parseInt(qStore,10) };
   else if (qCast) PAGE = { name:'cast', arg: parseInt(qCast,10) };
+  else if (qEvent) PAGE = { name:'event', arg: parseInt(qEvent,10) };
+  else if (qBlog && /^[a-z0-9][a-z0-9-]{0,159}$/.test(qBlog)) PAGE = { name:'blog', arg:qBlog };
   HIST[0] = PAGE;
   SETTINGS = await API('/api/settings');
   document.documentElement.lang = LANG;
@@ -1751,6 +1759,6 @@ function setSiteName(){
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v31edd6df95cf4e85bb4c19e7a9bdbcba1788362987495" integrity="sha512-iIg7k2xntmwu6/uSb5tpc/hySgZc4eoL31yB29W6tJFo2akwjPWcEqnCEdJvGexCL0KEQwVYv5BlowfhVz26hg==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v31edd6df95cf4e85bb4c19e7a9bdbcba1788362987495" integrity="sha512-iIg7k2xntmwu6/uSb5tpc/hySgZc4eoL31yB29W6tJFo2akwjPWcEqnCEdJvGexCL0KEQwVYv5BlowfhVz26hg==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v31edd6df95cf4e85bb4c19e7a9bdbcba1788362987495" integrity="sha512-iIg7k2xntmwu6/uSb5tpc/hySgZc4eoL31yB29W6tJFo2akwjPWcEqnCEdJvGexCL0KEQwVYv5BlowfhVz26hg==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
-<noscript><nav aria-label="Tokyo Nightlife Guides"><ul><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/en/tokyo-nightlife-beginners-guide.html" hreflang="en">Luxury Nightlife in Roppongi: VIP Rooms &amp; TNG Concierge</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/ja/tokyo-nightlife-beginners-guide.html" hreflang="ja">六本木の高級ナイトライフ｜VIP個室・予約相談はTNGへ</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/zh/tokyo-nightlife-beginners-guide.html" hreflang="zh-Hans">六本木高端夜生活｜VIP包厢与TNG礼宾预约</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/en/best-clubs-roppongi.html" hreflang="en">5 Roppongi Hostess Clubs Compared: VIP Seating &amp; Private Rooms</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/ja/best-clubs-roppongi.html" hreflang="ja">六本木の高級キャバクラ5選｜VIP席と個室を比較</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/zh/best-clubs-roppongi.html" hreflang="zh-Hans">六本木5家高端日式陪酒俱乐部｜VIP座位与包厢对比</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/en/how-to-enjoy-japanese-clubs.html" hreflang="en">How to Visit a Japanese Hostess Club: First-Time Etiquette &amp; Costs</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/ja/how-to-enjoy-japanese-clubs.html" hreflang="ja">日本のキャバクラの楽しみ方｜初回の料金・マナーと当日の流れ</a></li><li><a href="https://tokyo-nightlife-guide.onrender.com/guides/zh/how-to-enjoy-japanese-clubs.html" hreflang="zh-Hans">第一次体验日本的日式陪酒俱乐部｜费用、礼仪与到店流程</a></li></ul></nav></noscript>
+<noscript><nav aria-label="Tokyo Nightlife Guides"><ul><li><a href="https://tngtokyo.jp/guides/en/tokyo-nightlife-beginners-guide.html" hreflang="en">Luxury Nightlife in Roppongi: VIP Rooms &amp; TNG Concierge</a></li><li><a href="https://tngtokyo.jp/guides/ja/tokyo-nightlife-beginners-guide.html" hreflang="ja">六本木の高級ナイトライフ｜VIP個室・予約相談はTNGへ</a></li><li><a href="https://tngtokyo.jp/guides/zh/tokyo-nightlife-beginners-guide.html" hreflang="zh-Hans">六本木高端夜生活｜VIP包厢与TNG礼宾预约</a></li><li><a href="https://tngtokyo.jp/guides/en/best-clubs-roppongi.html" hreflang="en">5 Roppongi Hostess Clubs Compared: VIP Seating &amp; Private Rooms</a></li><li><a href="https://tngtokyo.jp/guides/ja/best-clubs-roppongi.html" hreflang="ja">六本木の高級キャバクラ5選｜VIP席と個室を比較</a></li><li><a href="https://tngtokyo.jp/guides/zh/best-clubs-roppongi.html" hreflang="zh-Hans">六本木5家高端日式陪酒俱乐部｜VIP座位与包厢对比</a></li><li><a href="https://tngtokyo.jp/guides/en/how-to-enjoy-japanese-clubs.html" hreflang="en">How to Visit a Japanese Hostess Club: First-Time Etiquette &amp; Costs</a></li><li><a href="https://tngtokyo.jp/guides/ja/how-to-enjoy-japanese-clubs.html" hreflang="ja">日本のキャバクラの楽しみ方｜初回の料金・マナーと当日の流れ</a></li><li><a href="https://tngtokyo.jp/guides/zh/how-to-enjoy-japanese-clubs.html" hreflang="zh-Hans">第一次体验日本的日式陪酒俱乐部｜费用、礼仪与到店流程</a></li></ul></nav></noscript>
 </body>
 </html>
