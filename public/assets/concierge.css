@@ -19,3 +19,12 @@
 .tng-contact .channel img{display:block;width:160px;height:160px;object-fit:contain;background:white}
 .tng-contact a:focus-visible,.tng-invite:focus-visible{outline:2px solid #e8c763;outline-offset:4px}
 .tng-invite[hidden]{display:none!important}.tng-invite:not([hidden]){display:inline-flex;justify-content:center;align-items:center;margin-top:14px;color:#edce74;border:1px solid #947e45;background:#211c12;border-radius:9px;padding:10px 16px;font:600 14px/1.45 system-ui,sans-serif;text-decoration:none}
+.tng-contact nav [hidden]{display:none!important}
+.tng-contact nav .ko-short{display:none}
+@media(max-width:480px){
+ .tng-contact nav .ko-full{display:none}
+ .tng-contact nav .ko-short{display:inline}
+ .tng-contact nav:has([data-contact-lang="ko"]:not([hidden])) a{padding:7px 6px;font-size:12px}
+ .tng-contact header:has([data-contact-lang="ko"]:not([hidden])) .contact-back{font-size:11px;min-height:40px;padding:5px 7px}
+ .tng-contact header:has([data-contact-lang="ko"]:not([hidden])) .contact-header-actions{flex-wrap:wrap}
+}

@@ -12,20 +12,24 @@
   const DAYS=180;
   const OFF='ga-disable-'+ID;
   const LANGS=['ja','en','zh'];
+  const ALL_LANGS=[...LANGS,'ko'];
   const ROUTES=['home','stores','store','casts','cast','events','event','reviews','blogs','blog'];
   const LEGAL=['about','terms','privacy','legal-notice','cancellation','contact','partner-terms'];
   const GUIDE=['tokyo-nightlife-beginners-guide','best-clubs-roppongi','how-to-enjoy-japanese-clubs','roppongi-vip-private-rooms'];
   const COPY={
     ja:{title:'アクセス解析Cookie',body:'同意すると、Google Analyticsを利用して閲覧状況を分析し、サービスを改善します。同意しなくてもご利用いただけます。広告目的の計測は行いません。Cookie設定からいつでも変更できます。',accept:'同意する',decline:'拒否する',privacy:'プライバシーポリシー',settings:'Cookie設定'},
     en:{title:'Analytics cookies',body:'With your consent, we use Google Analytics to understand site use and improve our service. You can use the site without agreeing. We do not use advertising tracking. You can change your choice at any time in Cookie settings.',accept:'Accept',decline:'Decline',privacy:'Privacy Policy',settings:'Cookie settings'},
-    zh:{title:'分析 Cookie',body:'经您同意，我们将使用 Google Analytics 了解网站使用情况并改善服务。拒绝后仍可正常使用网站。我们不进行广告追踪。您可随时在 Cookie 设置中更改选择。',accept:'同意',decline:'拒绝',privacy:'隐私政策',settings:'Cookie 设置'}
+    zh:{title:'分析 Cookie',body:'经您同意，我们将使用 Google Analytics 了解网站使用情况并改善服务。拒绝后仍可正常使用网站。我们不进行广告追踪。您可随时在 Cookie 设置中更改选择。',accept:'同意',decline:'拒绝',privacy:'隐私政策',settings:'Cookie 设置'},
+    ko:{title:'접속 분석 쿠키',body:'동의하시면 Google Analytics를 사용하여 사이트 이용 현황을 분석하고 서비스를 개선합니다. 동의하지 않아도 사이트를 이용할 수 있습니다. 광고 목적의 추적은 하지 않습니다. 쿠키 설정에서 언제든지 선택을 변경할 수 있습니다.',accept:'동의',decline:'거부',privacy:'개인정보 처리방침',settings:'쿠키 설정'}
   };
-  const lang=v=>v==='zh-Hans'?'zh':LANGS.includes(v)?v:'en';
+  // Korean analytics is never activated by preview or Korean release alone.
+  // It must have separate approval of the exact published privacy translation.
+  const lang=v=>v==='zh-Hans'?'zh':v==='ko'?'ko':LANGS.includes(v)?v:'en';
   const uiLang=()=>lang(document.documentElement.lang);
   const intId=v=>/^[1-9]\d{0,8}$/.test(String(v))?Number(v):null;
   const consentOff={analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'};
   const consentOn={...consentOff,analytics_storage:'granted'};
-  let approved=0, choice=null, current=null, lastSent=null, previousLocation='', loaded=false, gateReady=false, isSPA=false;
+  let approved=0, koApproved=0, koChoice=false, choice=null, current=null, lastSent=null, previousLocation='', loaded=false, gateReady=false, isSPA=false;
   let banner=null, settings=null, opened=false, privateModal=false;
   let tag=null;
   window[OFF]=true;
@@ -39,15 +43,19 @@
     const path=location.pathname;
     return hostOK&&(path==='/'||path==='/index.html'||path==='/contact.html'||
        LEGAL.some(s=>path==='/legal/'+s)||
-       LANGS.some(l=>GUIDE.some(s=>path==='/guides/'+l+'/'+s+'.html')));
+       ALL_LANGS.some(l=>GUIDE.some(s=>path==='/guides/'+l+'/'+s+'.html')));
   }
+  const localeApproved=l=>LANGS.includes(l)||(l==='ko'&&koApproved>0);
+  const localeConsented=l=>localeApproved(l)&&choice==='accept'&&(l!=='ko'||koChoice);
   function safeURL(){
-    if(!publicPath()||location.hash)return false;
+    if(!publicPath()||location.hash||!localeApproved(uiLang()))return false;
     const path=location.pathname;
+    if(path.startsWith('/guides/ko/')&&(uiLang()!=='ko'||!localeApproved('ko')))return false;
     const qs=new URLSearchParams(location.search), seen=new Set();
+    if(qs.get('lang')==='ko'&&uiLang()!=='ko')return false;
     for(const [k,v] of qs){
       if(seen.has(k))return false;seen.add(k);
-      if(k==='lang'&&LANGS.includes(v))continue;
+      if(k==='lang'&&localeApproved(v))continue;
       if((path==='/'||path==='/index.html')&&['store','cast','event'].includes(k)&&intId(v))continue;
       if((path==='/'||path==='/index.html')&&k==='blog'&&/^[a-z0-9][a-z0-9-]{0,99}$/.test(v))continue;
       if(path==='/contact.html'&&((k==='booking'&&v==='1')||(k==='target'&&['store','cast','general'].includes(v))))continue;
@@ -56,12 +64,15 @@
     return true;
   }
   function eligible(){
-    return gateReady&&approved>0&&choice==='accept'&&safeURL()&&!loggedIn()&&!privateModal&&!!current;
+    return gateReady&&approved>0&&safeURL()&&!loggedIn()&&!privateModal&&!!current&&current.language===uiLang()&&localeConsented(current.language);
   }
   function pref(){
+    koChoice=false;
     try{
       const p=JSON.parse(localStorage.getItem(PREF)||'null');
-      if(p&&p.version===approved&&Number.isFinite(p.expires)&&p.expires>Date.now()&&['accept','decline'].includes(p.choice))return p.choice;
+      if(p&&p.version===approved&&Number.isFinite(p.expires)&&p.expires>Date.now()&&['accept','decline'].includes(p.choice)){
+        koChoice=p.choice==='accept'&&koApproved>0&&p.ko_translation_version===koApproved;return p.choice;
+      }
     }catch{}
     return null;
   }
@@ -174,7 +185,7 @@
     const path=location.pathname;
     if(path==='/contact.html')setPage({key:path,kind:'concierge',url:path,title:'Concierge inquiry',language:uiLang()});
     else if(LEGAL.some(s=>path==='/legal/'+s))setPage({key:path,kind:'legal',url:path,title:'Legal information',language:uiLang()});
-    else for(const l of LANGS)for(const s of GUIDE)if(path==='/guides/'+l+'/'+s+'.html')
+    else for(const l of ALL_LANGS)for(const s of GUIDE)if(path==='/guides/'+l+'/'+s+'.html')
       setPage({key:path,kind:'guide',url:path,title:'Guide article',language:l});
   }
   function areaSearch(area,type){
@@ -182,6 +193,13 @@
     if(id&&['stores','casts'].includes(type))emit('area_search',{area_id:id,search_type:type});
   }
   function languageChange(to,from){
+    if(to==='ko'||from==='ko'){
+      // Do not send an entry or exit event when Korean is not approved and
+      // explicitly consented to. The transition will resume only in a locale
+      // eligible for measurement, through the normal page-render callback.
+      if(localeConsented(to)&&localeConsented(from)&&to!==from)emit('language_switch',{from_language:from,to_language:to});
+      stop();return;
+    }
     if(LANGS.includes(to)&&LANGS.includes(from)&&to!==from)emit('language_switch',{from_language:from,to_language:to});
   }
   function contactComplete(){
@@ -247,20 +265,29 @@
     document.body.append(banner);
   }
   function changeChoice(value){
-    if(!['accept','decline'].includes(value)||!approved)return;
+    if(!['accept','decline'].includes(value)||!approved||!localeApproved(uiLang()))return;
+    const wasConsented=localeConsented(uiLang());
+    if(value==='decline')koChoice=false;
+    else if(uiLang()==='ko')koChoice=true;
     choice=value;opened=false;
-    try{localStorage.setItem(PREF,JSON.stringify({choice,version:approved,expires:Date.now()+DAYS*86400000}));}catch{}
+    try{localStorage.setItem(PREF,JSON.stringify({choice,version:approved,expires:Date.now()+DAYS*86400000,...(koChoice?{ko_translation_version:koApproved}:{})}));}catch{}
+    if(value==='accept'&&!wasConsented)lastSent=null;
     if(value==='decline'){stop(true);lastSent=null;previousLocation='';}
     refreshUI();sendView();
     settings?.focus({preventScroll:true});
   }
   function refreshUI(){
-    if(!gateReady||approved<=0||!publicPath())return;
+    if(!gateReady||approved<=0||!publicPath()||!localeApproved(uiLang())){
+      if(banner)banner.hidden=true;
+      if(settings)settings.hidden=true;
+      return;
+    }
     makeUI();
     const t=COPY[uiLang()];
     settings.textContent=t.settings;
     settings.hidden=false;
-    const visible=opened||(!choice&&safeURL()&&!!current&&!loggedIn()&&!privateModal);
+    const needsChoice=!choice||(uiLang()==='ko'&&choice==='accept'&&!koChoice);
+    const visible=opened||(needsChoice&&safeURL()&&!!current&&current.language===uiLang()&&!loggedIn()&&!privateModal);
     banner.hidden=!visible;
     if(!visible)return;
     const heading=element('h2',t.title);heading.id='tng-cookie-title';
@@ -273,6 +300,21 @@
     }
     banner.replaceChildren(heading,text,links,buttons);
   }
+  async function verifyKorean(conf,revision){
+    if(conf?.ko_analytics_enabled!==true||conf.approved_privacy_version!==revision||
+       !Number.isSafeInteger(conf.approved_ko_privacy_translation_version)||conf.approved_ko_privacy_translation_version<=0)return 0;
+    try{
+      const [site,koLegal]=await Promise.all([
+        fetch('/api/settings',{cache:'no-store'}).then(r=>r.ok?r.json():null),
+        fetch('/api/legal/ko/pages',{cache:'no-store'}).then(r=>r.ok?r.json():null)
+      ]);
+      const ko=koLegal?.pages?.find(p=>p.slug==='privacy');
+      if(site?.ko_public===true&&ko?.released===true&&ko.preview===false&&ko.source_language==='ko'&&ko.base_version===revision&&
+         ko.translation_version===conf.approved_ko_privacy_translation_version&&typeof ko.title==='string'&&ko.title.trim())
+        return ko.translation_version;
+    }catch{}
+    return 0;
+  }
   async function setup(){
     if(!publicPath())return;
     try{
@@ -284,7 +326,11 @@
       if(!Number.isSafeInteger(revision)||revision<=0||conf?.approved_privacy_version!==revision){
         stop(true);return;
       }
-      approved=revision;choice=pref();gateReady=true;privateModal=!!document.querySelector('.modal');
+      approved=revision;
+      // Independent operator gate: all three conditions must match current
+      // released Korean policy. An old EN/JA/ZH consent never opts into KO.
+      koApproved=await verifyKorean(conf,revision);
+      choice=pref();gateReady=true;privateModal=!!document.querySelector('.modal');
       if(choice!=='accept')clearCookies();
       if(!isSPA&&!document.querySelector('#app'))staticPage();
       refreshUI();sendView();
@@ -298,11 +344,22 @@
       });
       // Track only direct modal insertion/removal, never its fields or contents.
       modalObserver.observe(document.body,{childList:true});
-      new MutationObserver(()=>{refreshUI();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+      new MutationObserver(()=>{if(!isSPA&&!document.querySelector('#app'))staticPage();refreshUI();sendView();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
       window.addEventListener('hashchange',()=>{if(!safeURL())stop();refreshUI();sendView();});
-      window.addEventListener('pageshow',e=>{if(e.persisted){choice=pref();if(choice!=='accept')stop(true);refreshUI();sendView();}});
+      window.addEventListener('pageshow',async e=>{if(e.persisted){
+        if(koApproved>0){
+          // Recheck an independently released Korean privacy version after
+          // browser back/forward restoration. Stay disabled during the check.
+          stop();koApproved=0;koChoice=false;
+          try{
+            const latest=await fetch('/assets/analytics-config.json',{cache:'no-store'}).then(r=>r.ok?r.json():null);
+            koApproved=await verifyKorean(latest,approved);
+          }catch{}
+        }
+        choice=pref();if(choice!=='accept')stop(true);refreshUI();sendView();
+      }});
       window.addEventListener('storage',e=>{
-        if(e.key===PREF||e.key===null){choice=pref();if(choice!=='accept'){stop(true);lastSent=null;previousLocation='';}}
+        if(e.key===PREF||e.key===null){const hadConsent=localeConsented(uiLang());choice=pref();if(choice!=='accept'){stop(true);lastSent=null;previousLocation='';}else if(!hadConsent&&localeConsented(uiLang()))lastSent=null;}
         if(e.key==='tng_token'||e.key==='tng_admin_token'||e.key===null){if(loggedIn())stop();}
         refreshUI();sendView();
       });

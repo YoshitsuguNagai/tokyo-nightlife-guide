@@ -2,8 +2,13 @@
 // Additive legal-page module. Seed source is server-side only; draft records are never public.
 const path = require('path');
 const fs = require('fs');
+const crypto=require('node:crypto');
 const SLUGS = ['about','terms','privacy','legal-notice','cancellation','contact','partner-terms'];
-const LANGS = ['ja','en','zh']; // To add languages, extend this list + UI labels and translations.
+// Stable published-language contract. Korean is versioned independently in phase 1.
+const LANGS = ['ja','en','zh'];
+const KO_TITLES = {about:'운영자 정보',terms:'이용약관',privacy:'개인정보 처리방침','legal-notice':'일본 특정상거래법에 따른 표시',cancellation:'취소 및 환불 정책',contact:'문의하기','partner-terms':'업체·캐스트용 이용약관'};
+const {previewEnabled:koPreviewEnabled,publicEnabled:koPublicEnabled}=require('./translation-module');
+const KO_RELEASE_SLUGS=Object.freeze(['about','terms','privacy','partner-terms']);
 const CONTACT_TYPES = ['venue','reservation','service','listing','partner','business','privacy','other'];
 const TITLE = {
   about:['運営者情報','About Us','关于我们'],
@@ -16,6 +21,27 @@ const TITLE = {
 };
 const now = () => new Date().toISOString();
 function validLang(l){return LANGS.includes(l);}
+// A Korean review is valid only for the exact visible Japanese source revision.
+// Review alone never makes the revision public.
+function getApprovedKoreanLegal(db,slug){
+  if(!SLUGS.includes(slug))return null;
+  const row=db.prepare(`SELECT k.*,p.published_version,p.visible FROM legal_ko_revisions k JOIN legal_pages p ON p.slug=k.slug
+    WHERE k.slug=? ORDER BY k.translation_version DESC LIMIT 1`).get(slug);
+  return row?.visible===1&&row.action==='reviewed'&&row.source_kind==='published'&&row.base_version===row.published_version
+    ? {title:row.title,body:row.body,base_version:row.base_version,translation_version:row.translation_version,updated_at:row.created_at}:null;
+}
+// Release binds the latest reviewed Korean translation to the exact currently
+// published Japanese version. A draft edit, original update or hide fails closed.
+function getEnabledKoreanLegal(db,slug){
+  if(!KO_RELEASE_SLUGS.includes(slug))return null;
+  const approved=getApprovedKoreanLegal(db,slug);
+  if(!approved)return null;
+  const r=db.prepare('SELECT * FROM legal_ko_release WHERE slug=?').get(slug);
+  return r?.enabled===1&&r.translation_version===approved.translation_version&&r.base_version===approved.base_version?approved:null;
+}
+function getReleasedKoreanLegal(db,slug){
+  return koPublicEnabled(db)?getEnabledKoreanLegal(db,slug):null;
+}
 function initLegal(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS legal_pages (
@@ -29,6 +55,36 @@ function initLegal(db) {
       action TEXT NOT NULL CHECK(action IN('seed','draft','publish','hide')),
       created_at TEXT NOT NULL, editor_user_id INTEGER,
       PRIMARY KEY(slug,version)
+    );
+    CREATE TABLE IF NOT EXISTS legal_ko_revisions (
+      slug TEXT NOT NULL REFERENCES legal_pages(slug),
+      translation_version INTEGER NOT NULL,
+      base_version INTEGER NOT NULL,
+      source_kind TEXT NOT NULL CHECK(source_kind IN('draft','published')),
+      title TEXT NOT NULL, body TEXT NOT NULL,
+      action TEXT NOT NULL CHECK(action IN('draft','reviewed')),
+      created_at TEXT NOT NULL, editor_user_id INTEGER NOT NULL,
+      PRIMARY KEY(slug,translation_version),
+      FOREIGN KEY(slug,base_version) REFERENCES legal_page_revisions(slug,version)
+    );
+    CREATE TABLE IF NOT EXISTS legal_ko_release (
+      slug TEXT PRIMARY KEY REFERENCES legal_pages(slug),
+      base_version INTEGER NOT NULL,
+      translation_version INTEGER NOT NULL,
+      enabled INTEGER NOT NULL CHECK(enabled IN(0,1)),
+      updated_at TEXT NOT NULL,
+      editor_user_id INTEGER NOT NULL,
+      FOREIGN KEY(slug,base_version) REFERENCES legal_page_revisions(slug,version),
+      FOREIGN KEY(slug,translation_version) REFERENCES legal_ko_revisions(slug,translation_version)
+    );
+    CREATE TABLE IF NOT EXISTS legal_ko_release_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      slug TEXT NOT NULL REFERENCES legal_pages(slug),
+      base_version INTEGER NOT NULL,
+      translation_version INTEGER NOT NULL,
+      enabled INTEGER NOT NULL CHECK(enabled IN(0,1)),
+      created_at TEXT NOT NULL,
+      editor_user_id INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS legal_consents (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -96,6 +152,99 @@ function mountLegal(app,{db,auth,adminOnly}){
       .run(content,seq,at,action==='publish'?seq:p.published_version,action==='publish'?1:action==='hide'?0:p.visible,slug);
     return {page:adminPage(slug)};
   });
+  // Preview and public Korean fallback are always based on visible Japanese
+  // originals. Never send reviewed-but-unreleased or stale Korean body text.
+  const koAvailable=()=>koPublicEnabled(db)||koPreviewEnabled();
+  const koPublicOrPreview=(_req,res,next)=>koAvailable()?next():res.status(404).json({error:'not_published'});
+  function koPublicEntry(p,includeBody=false){
+    const released=getReleasedKoreanLegal(db,p.slug);
+    return {
+      slug:p.slug, title:released?.title||KO_TITLES[p.slug],
+      source_language:released?'ko':'ja', base_version:p.version,
+      version:p.version, updated_at:released?.updated_at||p.updated_at,
+      translation_version:released?.translation_version??null,
+      preview:!koPublicEnabled(db),released:!!released,
+      ...(includeBody?(released?{translation:{title:released.title,body:released.body}}:{source:p.translations.ja}):{})
+    };
+  }
+  app.get('/api/legal/ko/pages',noStore,koPublicOrPreview,(_req,res)=>res.json({
+    pages:listPublic().map(p=>koPublicEntry(p))
+  }));
+  app.get('/api/legal/ko/pages/:slug',noStore,koPublicOrPreview,(req,res)=>{
+    const p=publicPage(req.params.slug);
+    if(!p)return res.status(404).json({error:'not_published'});
+    res.json(koPublicEntry(p,true));
+  });
+  function koAdminPage(slug) {
+    const p=read(slug);if(!p)return null;
+    const source_kind=p.visible&&p.published_version!=null?'published':'draft';
+    const base_version=source_kind==='published'?p.published_version:p.draft_version;
+    const source=JSON.parse(rev(slug,base_version).content_json).ja;
+    const latest=db.prepare('SELECT * FROM legal_ko_revisions WHERE slug=? ORDER BY translation_version DESC LIMIT 1').get(slug)||null;
+    return {slug,source_kind,base_version,source,source_sha256:crypto.createHash('sha256').update(source.title+'\n'+source.body).digest('hex'),latest,stale:!!latest&&(latest.base_version!==base_version||latest.source_kind!==source_kind),approved:!!getApprovedKoreanLegal(db,slug),can_release:KO_RELEASE_SLUGS.includes(slug),release_enabled:!!getEnabledKoreanLegal(db,slug),released:!!getReleasedKoreanLegal(db,slug),ko_public:koPublicEnabled(db)};
+  }
+  app.get('/api/legal/admin/ko/:slug',noStore,auth,adminOnly,(req,res)=>{
+    const p=koAdminPage(req.params.slug);if(!p)return res.status(404).json({error:'unknown_page'});res.json(p);
+  });
+  app.get('/api/legal/admin/ko/:slug/history',noStore,auth,adminOnly,(req,res)=>{
+    if(!read(req.params.slug))return res.status(404).json({error:'unknown_page'});
+    res.json(db.prepare('SELECT * FROM legal_ko_revisions WHERE slug=? ORDER BY translation_version DESC').all(req.params.slug));
+  });
+  const saveKo=db.transaction((slug,b,editor)=>{
+    const p=koAdminPage(slug);if(!p)return {status:404,error:'unknown_page'};
+    if(b.base_version!==p.base_version||b.source_kind!==p.source_kind||b.translation_version!==(p.latest?.translation_version??0))
+      return {status:409,error:'stale_revision'};
+    if(!['draft','reviewed'].includes(b.action))return {status:400,error:'invalid_action'};
+    const prior=p.latest;
+    const title=typeof b.title==='string'?b.title.trim():'',body=typeof b.body==='string'?b.body.trim():'';
+    if(!title||title.length>200||!body||body.length>60000)return {status:400,error:'invalid_translations'};
+    if(b.action==='reviewed'){
+      // A review attests strictly to a saved version; no editing during approval.
+      if(b.reviewed!==true||p.source_kind!=='published'||p.stale||!prior||prior.action!=='draft'||title!==prior.title||body!==prior.body)
+        return {status:400,error:'translation_review_required'};
+      if(['legal-notice','cancellation','privacy'].includes(slug)&&b.finalized!==true)
+        return {status:400,error:'confirm_final_conditions_first'};
+    }
+    db.prepare('INSERT INTO legal_ko_revisions(slug,translation_version,base_version,source_kind,title,body,action,created_at,editor_user_id) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(slug,(prior?.translation_version??0)+1,p.base_version,p.source_kind,title,body,b.action,now(),editor);
+    return {page:koAdminPage(slug)};
+  });
+  app.put('/api/legal/admin/ko/:slug',noStore,auth,adminOnly,(req,res)=>{
+    const r=saveKo(req.params.slug,req.body||{},req.user.id);
+    if(r.error)return res.status(r.status).json({error:r.error});
+    res.json(r.page);
+  });
+  const changeKoRelease=db.transaction((slug,b,editor)=>{
+    const p=koAdminPage(slug);
+    if(!p)return {status:404,error:'unknown_page'};
+    if(!KO_RELEASE_SLUGS.includes(slug))return {status:409,error:'ko_page_not_authorized_for_release'};
+    if(typeof b.enabled!=='boolean')return {status:400,error:'invalid_action'};
+    if(b.base_version!==p.base_version||b.translation_version!==(p.latest?.translation_version??0))
+      return {status:409,error:'stale_revision'};
+    if(b.enabled&&(!p.approved||b.operator_confirmed!==true))
+      return {status:400,error:'operator_release_confirmation_required'};
+    const prior=db.prepare('SELECT * FROM legal_ko_release WHERE slug=?').get(slug);
+    if(!b.enabled&&!prior)return {page:p};
+    const base=b.enabled?p.base_version:prior.base_version;
+    const translation=b.enabled?p.latest.translation_version:prior.translation_version;
+    const at=now(), enabled=b.enabled?1:0;
+    db.prepare(`INSERT INTO legal_ko_release(slug,base_version,translation_version,enabled,updated_at,editor_user_id)
+      VALUES(?,?,?,?,?,?) ON CONFLICT(slug) DO UPDATE SET base_version=excluded.base_version,
+      translation_version=excluded.translation_version,enabled=excluded.enabled,updated_at=excluded.updated_at,editor_user_id=excluded.editor_user_id`)
+      .run(slug,base,translation,enabled,at,editor);
+    db.prepare('INSERT INTO legal_ko_release_history(slug,base_version,translation_version,enabled,created_at,editor_user_id) VALUES(?,?,?,?,?,?)')
+      .run(slug,base,translation,enabled,at,editor);
+    return {page:koAdminPage(slug)};
+  });
+  app.post('/api/legal/admin/ko/:slug/release',noStore,auth,adminOnly,(req,res)=>{
+    const r=changeKoRelease(req.params.slug,req.body||{},req.user.id);
+    if(r.error)return res.status(r.status).json({error:r.error});
+    res.json(r.page);
+  });
+  app.get('/api/legal/admin/ko/:slug/release-history',noStore,auth,adminOnly,(req,res)=>{
+    if(!read(req.params.slug))return res.status(404).json({error:'unknown_page'});
+    res.json(db.prepare('SELECT * FROM legal_ko_release_history WHERE slug=? ORDER BY id DESC').all(req.params.slug));
+  });
   app.get('/api/legal/pages',noStore,(_req,res)=>res.json({
     languages:LANGS,
     pages:listPublic().map(p=>({slug:p.slug,version:p.version,updated_at:p.updated_at,titles:Object.fromEntries(LANGS.map(l=>[l,p.translations[l]?.title||'']))}))
@@ -107,8 +256,10 @@ function mountLegal(app,{db,auth,adminOnly}){
   });
   app.get('/legal/:slug',noStore,(req,res)=>{
     const page=publicPage(req.params.slug);
+    if(req.query.lang==='ko'&&!koAvailable())return res.status(404).set('X-Robots-Tag','noindex').send('Not published');
     if(!page)return res.status(404).set('X-Robots-Tag','noindex').send('Not published');
-    return require('./seo').renderLegal(req,res,page);
+    if(req.query.lang==='ko'&&!getReleasedKoreanLegal(db,page.slug))res.set('X-Robots-Tag','noindex');
+    return require('./seo').renderLegal(req,res,page,db);
   });
   app.get('/api/legal/admin/pages',noStore,auth,adminOnly,(_req,res)=>res.json({languages:LANGS,pages:SLUGS.map(adminPage)}));
   // Import a private, separately supplied draft JSON after safe deployment.
@@ -187,6 +338,7 @@ function mountLegal(app,{db,auth,adminOnly}){
     return {required:!!(t&&p),available:!!(t&&p),terms:t?.version??null,privacy:p?.version??null};
   }
   function validateRegistration(body){
+    if(body?.language==='ko')return 'legal_consent_required_or_changed';
     const state=registrationAgreement();
     if(!state.required)return null;
     if(!state.available||body?.legal_consent!==true||body?.terms_version!==state.terms||body?.privacy_version!==state.privacy||!validLang(body?.language))
@@ -203,7 +355,7 @@ function mountLegal(app,{db,auth,adminOnly}){
     addConsent(user,'terms',state.terms,body.language);
     addConsent(user,'privacy',state.privacy,body.language);
   }
-  app.get('/api/legal/registration-agreement',noStore,(_req,res)=>res.json(registrationAgreement()));
+  app.get('/api/legal/registration-agreement',noStore,(req,res)=>res.json(req.query.lang==='ko'?{required:true,available:false,terms:null,privacy:null}:registrationAgreement()));
   app.get('/api/legal/partner-agreement',noStore,auth,(req,res)=>{
     if(!['store','cast'].includes(req.user.role))return res.status(403).json({error:'forbidden'});
     const p=publicPage('partner-terms');
@@ -256,4 +408,4 @@ function mountLegal(app,{db,auth,adminOnly}){
   });
   return {registrationAgreement,validateRegistration,registerConsents};
 }
-module.exports={mountLegal,initLegal,SLUGS,LANGS};
+module.exports={mountLegal,initLegal,SLUGS,LANGS,getApprovedKoreanLegal,getReleasedKoreanLegal};

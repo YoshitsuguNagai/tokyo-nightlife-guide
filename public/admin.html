@@ -78,7 +78,7 @@ input:focus,textarea:focus,select:focus{outline:1px solid var(--gold)}
 .imp-cast{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
 @media(max-width:700px){.imp-row{grid-template-columns:1fr}.imp-row>div:nth-child(3){order:-1}}
 </style>
-<link rel="stylesheet" href="/assets/legal.css?v=1"><script src="/assets/legal-ui.js?v=1"></script><script src="/assets/legal-admin.js?v=1"></script>
+<link rel="stylesheet" href="/assets/legal.css?v=1"><script src="/assets/legal-ui.js?v=ko-release-1"></script><script src="/assets/legal-admin.js?v=ko-release-1"></script>
 </head>
 <body>
 <div id="root"></div>
@@ -191,7 +191,7 @@ const F = {
  notifications:[{k:'store_id',l:'店舗',type:'store'},{k:'user_id',l:'送信先ユーザーID（空=全員）',type:'number'},{k:'template_ja',l:'メッセージ（日本語）',type:'textarea',tr:'template'},{k:'template_en',l:'メッセージ（English）',type:'textarea'},{k:'template_zh',l:'メッセージ（中文）',type:'textarea'},{k:'channel',l:'送信チャネル',type:'select',opts:{dm:'DM',email:'メール',line:'LINE'}},{k:'status',l:'状態',type:'select',opts:{draft:'下書き',sent:'送信済み'}}],
  settings:[{k:'key',l:'キー'},{k:'value',l:'値',type:'textarea'}]
 };
-const MENU = [['dashboard','▦','Dashboard'],['import','⇩','インポート'],['stores','◆','店舗'],['casts','◇','キャスト'],['cast-photos','▧','キャスト写真一括'],['areas','◎','エリア'],['users','◉','ユーザー'],['reviews','★','口コミ'],['messages','✉','DM'],['blogs','▤','ブログ'],['events','▣','イベント'],['notifications','♪','お知らせ・通知'],['settings','⚙','サイト設定'],['legal-pages','§','法的ページ管理'],['partner-agreement','§','店舗・キャスト規約']];
+const MENU = [['dashboard','▦','Dashboard'],['import','⇩','インポート'],['stores','◆','店舗'],['casts','◇','キャスト'],['cast-photos','▧','キャスト写真一括'],['areas','◎','エリア'],['users','◉','ユーザー'],['reviews','★','口コミ'],['messages','✉','DM'],['blogs','▤','ブログ'],['events','▣','イベント'],['notifications','♪','お知らせ・通知'],['settings','⚙','サイト設定'],['ko-translations','文','韓国語翻訳の確認'],['legal-pages','§','法的ページ管理'],['partner-agreement','§','店舗・キャスト規約']];
 
 async function render(){
   const root = document.getElementById('root');
@@ -209,13 +209,16 @@ async function render(){
   if (!STATS) return;
   AREAS = await API('/api/admin/areas'); STORES = await API('/api/admin/stores'); CASTS = await API('/api/admin/casts');
   const pend = STATS.pending_reviews || 0, unread = STATS.unread_msgs || 0;
+  const koPreview = (await API('/api/settings').catch(()=>null))?.ko_preview===true;
+  if(koPreview)F.reviews.find(f=>f.k==='language').opts.ko='韓国語';
+  else delete F.reviews.find(f=>f.k==='language').opts.ko;
   const visMenu = MENU.filter(m => ME_ROLE==='admin' ? m[0]!=='partner-agreement'
     : ME_ROLE==='store' ? ['dashboard','stores','casts','users','reviews','messages','events','notifications','partner-agreement'].includes(m[0])
     : ['dashboard','casts','reviews','messages','partner-agreement'].includes(m[0]));
   if (!visMenu.find(m=>m[0]===VIEW)) VIEW='dashboard';
   root.innerHTML = `<div class="layout"><nav class="side"><h1>◆ <span>TNG Admin</span></h1>
     <div style="padding:0 12px 10px;font-size:10px;color:var(--sub)">${ME_ROLE==='admin'?'Super Admin':ME_ROLE==='store'?'Club Admin':'Cast'}</div>
-    ${visMenu.map(m=>`<a class="${VIEW===m[0]?'on':''}" onclick="go('${m[0]}')"${['legal-pages','partner-agreement'].includes(m[0])?` aria-label="${m[2]}" title="${m[2]}"`:``}>${m[1]} <span>${m[2]}</span>${m[0]==='reviews'&&pend?`<b class="pend">${pend}</b>`:''}${m[0]==='messages'&&unread?`<b class="pend" style="background:#1f5fc0">${unread}</b>`:''}</a>`).join('')}
+    ${visMenu.map(m=>`<a class="${VIEW===m[0]?'on':''}" onclick="go('${m[0]}')"${['legal-pages','partner-agreement','ko-translations'].includes(m[0])?` aria-label="${m[2]}" title="${m[2]}"`:``}>${m[1]} <span>${m[2]}</span>${m[0]==='reviews'&&pend?`<b class="pend">${pend}</b>`:''}${m[0]==='messages'&&unread?`<b class="pend" style="background:#1f5fc0">${unread}</b>`:''}</a>`).join('')}
     <a onclick="pwChangeModal()">🔒 <span>パスワード変更</span></a>
     <a onclick="localStorage.removeItem('tng_admin_token');TOKEN='';render()">⏻ <span>ログアウト</span></a>
     ${ME_ROLE==='store' ? `<a href="/?store=${ME_STORE}" target="_blank">↗ <span>店舗ページを見る</span></a>`
@@ -240,12 +243,95 @@ async function render(){
     partnerReminder(main);
     return;
   }
+  if (VIEW === 'ko-translations') return renderKoreanTranslations(main);
   if (VIEW === 'legal-pages') return renderLegalAdmin(main);
   if (VIEW === 'partner-agreement') return renderPartnerAgreement(main);
   if (VIEW === 'cast-photos') return renderCastPhotoBulk(main);
   if (VIEW === 'import') return renderImport(main);
   if (VIEW === 'messages') return renderMessages(main);
   return renderTable(main, VIEW);
+}
+// Korean is a separate editor/review workflow; existing ja/en/zh fields are unchanged.
+async function renderKoreanTranslations(main){
+  if(ME_ROLE!=='admin') { main.textContent='権限がありません'; return; }
+  main.innerHTML=`<div class="top"><h2>韓国語翻訳の確認</h2></div>
+  <p style="color:var(--sub);line-height:1.7">既存の原文は変更しません。原文と翻訳内容を照合して下書きを保存し、確認済みにします。原文が変わった翻訳は再確認が必要です。店舗・キャストの韓国語対応可否は変更しません。韓国語翻訳を外部サービスに自動送信しません。</p>
+  <section id="koReleasePanel" style="margin:18px 0;padding:16px;border:1px solid #4a4030;border-radius:10px" aria-label="韓国語公開管理"></section>
+  <div class="frm" style="margin-top:12px"><div class="field"><label for="koType">対象</label><select id="koType"><option value="area">エリア</option><option value="store">店舗</option><option value="cast">キャスト</option><option value="event">イベント</option><option value="blog">ブログ</option><option value="review">公開済み口コミ</option></select></div>
+  <div class="field"><label for="koEntity">原文を選択</label><select id="koEntity"></select></div></div><div id="koFields"></div>`;
+  const typeEl=main.querySelector('#koType'), sel=main.querySelector('#koEntity'), fields=main.querySelector('#koFields');
+  const endpoint=()=>'/api/translations/admin/'+encodeURIComponent(typeEl.value)+'/'+encodeURIComponent(sel.value);
+  const req=async(path,o)=>{const r=await API(path,o); if(r?.error)throw new Error(r.error); return r;};
+
+  const releasePanel=main.querySelector('#koReleasePanel');
+  async function releaseStatus(){
+    if(!releasePanel.isConnected)return;
+    releasePanel.innerHTML='<h3>韓国語公開管理</h3><p>確認中…</p>';
+    try{
+      const state=await req('/api/translations/admin/release/status');
+      if(!releasePanel.isConnected)return;
+      const on=state.public_enabled===true,verified=state.approved_bundle_verified===true;
+      releasePanel.innerHTML=`<h3 style="margin-bottom:10px">韓国語公開管理</h3><p id="koReleaseStatus" role="status" style="color:var(--gold);margin-bottom:8px">${on?'公開中':'非公開'}｜確認済み原文 ${Number(state.current_reviewed_count)||0} / ${Number(state.expected_count)||0}｜${verified?'承認対象データ照合済み':'照合未完了'}</p>
+      <p style="color:var(--sub);line-height:1.6">承認済みの56項目のみを照合して取り込みます。原文変更があれば一括処理を中止します。取り込みだけでは公開されません。法的ページ、韓国語GA4、予約・決済の設定はこの操作では変更されません。</p>
+      <div class="field" style="margin-top:12px"><label for="koReleaseFile">承認済みカタログJSON</label><input type="file" id="koReleaseFile" accept=".json,application/json" ${on?'disabled':''}></div>
+      <label style="display:block;margin:8px 0"><input type="checkbox" id="koImportConfirm" ${on?'disabled':''}> この56項目の翻訳・原文照合を確認しました</label>
+      <button type="button" class="btn" id="koImportBtn" disabled>照合して非公開で登録</button>
+      <div style="margin:16px 0 8px;border-top:1px solid #4a4030"></div>
+      <label style="display:block;margin:8px 0"><input type="checkbox" id="koEnableConfirm"> ${on?'韓国語を非公開にすることを確認しました':'最新コード・DBのバックアップ、表示・権限を確認し、韓国語版のみ公開を承認します'}</label>
+      <button type="button" class="btn" id="koEnableBtn" disabled>${on?'韓国語を非公開に戻す':'確認済み韓国語のみ公開'}</button><p id="koReleaseError" role="alert" style="margin-top:10px;color:#e9a6a6"></p>`;
+      const $=id=>releasePanel.querySelector('#'+id);
+      const file=$('koReleaseFile'),check=$('koImportConfirm'),imp=$('koImportBtn'), enableCheck=$('koEnableConfirm'),enable=$('koEnableBtn'),err=$('koReleaseError');
+      let busy=false;
+      const refresh=()=>{imp.disabled=busy||on||!check.checked||!file.files.length;enable.disabled=busy||!enableCheck.checked||(!on&&!verified);};
+      for(const el of [file,check,enableCheck])el.addEventListener('change',refresh);
+      const errors={approved_catalog_required:'承認済み56項目のJSONを指定してください',invalid_catalog_item:'項目形式が一致しません',approved_catalog_digest_mismatch:'承認対象の内容と一致しません',source_changed:'原文が変更されています。再確認してください',approved_catalog_not_current:'承認対象の照合が完了していません',disable_release_first:'公開中のため登録できません'};
+      imp.onclick=async()=>{if(imp.disabled)return;busy=true;refresh();err.textContent='';try{
+        if(file.files[0].size>2_000_000)throw new Error('承認済みJSONのサイズが大きすぎます');
+        const data=JSON.parse(await file.files[0].text());
+        if(!Array.isArray(data.items)||data.items.length!==56)throw new Error('approved_catalog_required');
+        const keys=['entity_type','entity_id','field','locale','source_fingerprint','translated_text'];
+        const items=data.items.map(x=>Object.fromEntries(keys.map(k=>[k,x[k]])));
+        await req('/api/translations/admin/release/import',{method:'POST',body:JSON.stringify({review_confirmed:true,items})});
+        toast('照合・登録しました。公開はまだ行っていません');await releaseStatus();await load();
+      }catch(e){if(err.isConnected)err.textContent=errors[e.message]||'登録できませんでした。状態は再確認してください。';}finally{busy=false;refresh();}};
+      enable.onclick=async()=>{if(enable.disabled)return;busy=true;refresh();err.textContent='';try{
+        await req('/api/translations/admin/release/enable',{method:'POST',body:JSON.stringify({enabled:!on,confirmed:true})});
+        toast(on?'韓国語を非公開にしました':'確認済み韓国語のみ公開しました');await releaseStatus();
+      }catch(e){if(err.isConnected)err.textContent=errors[e.message]||'設定を変更できませんでした。状態を再確認してください。';}finally{busy=false;refresh();}};
+      refresh();
+    }catch(e){releasePanel.textContent='韓国語公開状態を確認できません。公開操作は行わないでください。';}
+  }
+  releaseStatus();
+  const statusLabel={draft:'下書き・レビュー待ち',reviewed:'確認済み',untranslated:'未翻訳',stale:'原文変更・再確認',not_applicable:'原文なし'};
+  const error=()=>toast('保存・取得できませんでした。原文を再読み込みしてください');
+  let listSeq=0,detailSeq=0;
+  const show=async()=>{
+    if(!sel.value){fields.textContent='対象がありません';return;}
+    const seq=++detailSeq,url=endpoint();
+    fields.textContent='読み込み中…';
+    try{
+      const d=await req(url);
+      if(seq!==detailSeq||url!==endpoint()||!fields.isConnected)return;
+      fields.replaceChildren();
+      for(const f of d.fields||[]){
+        const box=document.createElement('div'); box.className='field';box.style.margin='16px 0';
+        const heading=document.createElement('h3'); heading.textContent=f.field+' — '+(statusLabel[f.review_status]||f.review_status);box.append(heading);
+        if(!f.source_fingerprint){fields.append(box);continue;}
+        const label=document.createElement('p');label.textContent='原文（'+f.source_language+'）';box.append(label);
+        const original=document.createElement('pre');original.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0';original.textContent=f.source_text;box.append(original);
+        const value=document.createElement('textarea');value.rows=5;value.placeholder='韓国語翻訳';value.setAttribute('aria-label','韓国語翻訳 '+f.field);value.value=f.translated_text||'';box.append(value);
+        const save=document.createElement('button');save.className='btn sm';save.textContent='下書き保存';box.append(save);
+        const approve=document.createElement('button');approve.className='btn ghost sm';approve.style.marginLeft='8px';approve.textContent='確認済みにする';approve.disabled=f.review_status!=='draft';box.append(approve);
+        value.oninput=()=>{approve.disabled=true;};
+        const path=url+'/'+encodeURIComponent(f.field);
+        save.onclick=async()=>{if(!value.value.trim())return toast('韓国語訳を入力してください');save.disabled=true;try{await req(path,{method:'PUT',body:JSON.stringify({translated_text:value.value,source_fingerprint:f.source_fingerprint})});toast('下書きを保存しました');await show();}catch(e){error();save.disabled=false;}};
+        approve.onclick=async()=>{if(!confirm('原文と翻訳内容、金額・条件や固有名詞を照合しましたか？'))return;approve.disabled=true;try{await req(path+'/review',{method:'POST',body:JSON.stringify({source_fingerprint:f.source_fingerprint,translated_text:f.translated_text,review_confirmed:true})});toast('確認済みにしました');await show();}catch(e){error();approve.disabled=false;}};
+        fields.append(box);
+      }
+    }catch(e){if(seq===detailSeq&&fields.isConnected)fields.textContent='翻訳データを取得できませんでした';}
+  };
+  const load=async()=>{const seq=++listSeq;detailSeq++;sel.replaceChildren();fields.textContent='読み込み中…';try{const d=await req('/api/translations/admin/'+encodeURIComponent(typeEl.value));if(seq!==listSeq||!fields.isConnected)return;for(const r of d.items||[]){const o=document.createElement('option');o.value=r.id;o.textContent='#'+r.id+' '+r.label+'（'+r.status+' / '+(r.ready?'確認済み':'未完了')+'）';sel.append(o);}await show();}catch(e){if(seq===listSeq)fields.textContent='対象を取得できませんでした';}};
+  typeEl.onchange=load;sel.onchange=show;await load();
 }
 function go(v){ VIEW = v; render(); }
 async function login(){

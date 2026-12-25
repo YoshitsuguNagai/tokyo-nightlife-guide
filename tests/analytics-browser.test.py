@@ -1,6 +1,6 @@
 """TNG public consent/analytics tests: disposable local DB, intercepted canonical
 origin, mocked Google tag. No request is sent to production or Google."""
-import json, os, pathlib, subprocess, tempfile, time, urllib.request
+import json, os, pathlib, subprocess, tempfile, time, urllib.request, sqlite3
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 ROOT=pathlib.Path(__file__).resolve().parent.parent
@@ -18,7 +18,7 @@ def events(p,name=None):
 def gate(p,enabled=True):expect(p.locator('#tng-cookie-settings')).to_have_count(1 if enabled else 0)
 def wait_event(p,name,count=1):p.wait_for_function("([n,c])=>(window.dataLayer||[]).filter(a=>a[0]==='event'&&a[1]===n).length===c",arg=[name,count])
 with tempfile.TemporaryDirectory(prefix='tng-ga4-test-') as td:
-    env={**os.environ,'DATABASE_PATH':td+'/test.sqlite','PORT':PORT,'ADMIN_INITIAL_PASSWORD':'analytics-test-admin'}
+    env={**os.environ,'DATABASE_PATH':td+'/test.sqlite','PORT':PORT,'ADMIN_INITIAL_PASSWORD':'analytics-test-admin','NODE_ENV':'test','TNG_KO_PREVIEW':'1'}
     proc=subprocess.Popen(['node','server.js'],cwd=ROOT,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     try:
         for _ in range(120):
@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory(prefix='tng-ga4-test-') as td:
         assert stores and casts and areas
         with sync_playwright() as pw:
             browser=pw.chromium.launch(executable_path=os.environ.get('TNG_TEST_CHROME','/usr/bin/chromium'),args=['--no-sandbox'])
-            def open_context(width=390,version=policy,inject=None):
+            def open_context(width=390,version=policy,inject=None,ko_config=None):
                 ctx=browser.new_context(viewport={'width':width,'height':844 if width<500 else 900},is_mobile=width<500,device_scale_factor=1,has_touch=width<500)
                 requests=[]
                 def route(r):
@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory(prefix='tng-ga4-test-') as td:
                         r.fulfill(status=200,content_type='application/javascript',body='window.__gaMockLoaded=true;')
                     elif url.hostname=='tngtokyo.jp':
                         if url.path=='/assets/analytics-config.json':
-                            r.fulfill(status=200,content_type='application/json',body=json.dumps({'approved_privacy_version':version}))
+                            r.fulfill(status=200,content_type='application/json',body=json.dumps({'approved_privacy_version':version,**(ko_config or {})}))
                         else:
                             dest=LOCAL+url.path+('?' + url.query if url.query else '')
                             try:
@@ -144,7 +144,141 @@ with tempfile.TemporaryDirectory(prefix='tng-ga4-test-') as td:
             c,p,req=open_context(inject="localStorage.setItem('tng_admin_token','test');localStorage.setItem('"+PREF+"',JSON.stringify({choice:'accept',version:"+str(policy)+",expires:Date.now()+86400000}))")
             p.goto(PUBLIC+'/?lang=ja');gate(p);assert not req and not dl(p)
             c.close()
+            # Korean draft must not reuse the consent for an existing published
+            # language. Mock canonical origin; no Google/production requests.
+            c,p,req=open_context(inject="localStorage.setItem('"+PREF+"',JSON.stringify({choice:'accept',version:"+str(policy)+",expires:Date.now()+86400000}))")
+            p.goto(PUBLIC+'/?lang=ja');wait_event(p,'page_view')
+            before=len(events(p))
+            p.locator('button[data-lang="ko"]').click()
+            expect(p.locator('html')).to_have_attribute('lang','ko')
+            p.evaluate("go('store',"+str(stores[0]['id'])+")")
+            expect(p.locator('#app .cta-store')).to_be_visible()
+            assert p.evaluate("window['ga-disable-"+ID+"']===true")
+            assert len(events(p))==before and len(req)==1
+            expect(p.locator('#tng-cookie-settings')).not_to_be_visible()
+            p.locator('button[data-lang="ja"]').click()
+            expect(p.locator('html')).to_have_attribute('lang','ja')
+            p.wait_for_function("window['ga-disable-"+ID+"']===false")
+            p.goto(PUBLIC+'/?lang=ko');expect(p.locator('html')).to_have_attribute('lang','ko')
+            expect(p.locator('#app h1')).to_be_visible();assert not dl(p) and len(req)==1
+            p.goto(PUBLIC+'/guides/ko/best-clubs-roppongi.html');expect(p.locator('h1')).to_be_visible();assert not dl(p) and len(req)==1
+            c.close()
+            # The GA approval configuration and public release must BOTH
+            # match the actual, reviewed/released current Korean privacy
+            # revision. Fixture records exist solely in this temporary DB.
+            k=api('/api/legal/admin/ko/privacy',token)
+            copy_ko={'base_version':policy,'source_kind':'published','translation_version':0,'title':'테스트 개인정보 처리방침','body':'테스트 전용 개인정보 처리방침. 실제 정책이 아닙니다.'}
+            k=api('/api/legal/admin/ko/privacy',token,{**copy_ko,'action':'draft'},'PUT')
+            k=api('/api/legal/admin/ko/privacy',token,{**copy_ko,'translation_version':k['latest']['translation_version'],'action':'reviewed','reviewed':True,'finalized':True},'PUT')
+            ko_version=k['latest']['translation_version']
+            ko_config={'ko_analytics_enabled':True,'approved_ko_privacy_translation_version':ko_version}
+            prior="if(!localStorage.getItem('"+PREF+"'))localStorage.setItem('"+PREF+"',JSON.stringify({choice:'accept',version:"+str(policy)+",expires:Date.now()+86400000}))"
+            # Reviewed alone is not released, and explicit analytics config
+            # alone cannot authorize a preview document.
+            c,p,req=open_context(inject=prior,ko_config=ko_config)
+            p.goto(PUBLIC+'/?lang=ko');expect(p.locator('html')).to_have_attribute('lang','ko')
+            expect(p.locator('#app h1')).to_be_visible();p.wait_for_timeout(300)
+            assert not dl(p) and not req;gate(p,False);c.close()
+            api('/api/legal/admin/ko/privacy/release',token,{'base_version':policy,'translation_version':ko_version,'enabled':True,'operator_confirmed':True},'POST')
+            assert api('/api/settings')['ko_public'] is False
+            c,p,req=open_context(inject=prior,ko_config=ko_config)
+            p.goto(PUBLIC+'/?lang=ko');expect(p.locator('html')).to_have_attribute('lang','ko')
+            expect(p.locator('#app h1')).to_be_visible();p.wait_for_timeout(300)
+            assert not dl(p) and not req;gate(p,False);c.close()
+            # Direct fixture toggle simulates authorized catalog release in
+            # this test DB only; production catalog import/release is covered
+            # independently by core API regression tests.
+            with sqlite3.connect(td+'/test.sqlite') as db:
+                db.execute('UPDATE korean_release SET public_enabled=1 WHERE id=1')
+            assert api('/api/settings')['ko_public'] is True
+            published=next(x for x in api('/api/legal/ko/pages')['pages'] if x['slug']=='privacy')
+            assert published['released'] and published['base_version']==policy and published['translation_version']==ko_version
+            for conf in ({}, {'ko_analytics_enabled':False,'approved_ko_privacy_translation_version':ko_version},
+                         {'ko_analytics_enabled':True,'approved_ko_privacy_translation_version':ko_version+1},
+                         {'ko_analytics_enabled':'true','approved_ko_privacy_translation_version':ko_version}):
+                c,p,req=open_context(inject=prior,ko_config=conf)
+                p.goto(PUBLIC+'/?lang=ko');expect(p.locator('html')).to_have_attribute('lang','ko')
+                expect(p.locator('#app h1')).to_be_visible();p.wait_for_timeout(300)
+                assert not dl(p) and not req;gate(p,False);c.close()
+            # Existing JA consent on the same SPA must not emit even a
+            # language_switch event into unconsented Korean.
+            c,p,req=open_context(inject=prior,ko_config=ko_config)
+            p.goto(PUBLIC+'/?lang=ja');wait_event(p,'page_view')
+            before=len(events(p));p.locator('button[data-lang="ko"]').click()
+            expect(p.locator('html')).to_have_attribute('lang','ko')
+            expect(p.locator('#tng-cookie-banner')).to_be_visible()
+            assert len(events(p))==before and len(req)==1
+            assert p.evaluate("window['ga-disable-"+ID+"']===true")
+            c.close()
+            # Exact matching three gates, but an old JP/EN/ZH opt-in must not
+            # silently enroll the visitor in the newly released Korean locale.
+            c,p,req=open_context(inject=prior,ko_config=ko_config)
+            p.goto(PUBLIC+'/?lang=ko');expect(p.locator('html')).to_have_attribute('lang','ko')
+            gate(p);expect(p.locator('#tng-cookie-banner')).to_be_visible()
+            expect(p.locator('#tng-cookie-banner')).to_contain_text('광고 목적의 추적은 하지 않습니다.')
+            expect(p.locator('#tng-cookie-banner a')).to_have_attribute('href','/legal/privacy?lang=ko')
+            assert not req and not dl(p)
+            p.get_by_role('button',name='동의',exact=True).click();wait_event(p,'page_view')
+            assert len(req)==1 and events(p,'page_view')[0][2]['content_language']=='ko'
+            config=[x for x in dl(p) if x[0]=='config'][0][2]
+            assert config['allow_google_signals'] is False and config['allow_ad_personalization_signals'] is False
+            assert config['send_page_view'] is False and config['cookie_expires']==15552000
+            assert all(x[2]['ad_storage']=='denied' and x[2]['ad_user_data']=='denied' and x[2]['ad_personalization']=='denied' for x in dl(p) if x[0]=='consent')
+            saved=p.evaluate("(k)=>JSON.parse(localStorage.getItem(k))",PREF)
+            assert saved['ko_translation_version']==ko_version and saved['choice']=='accept' and saved['expires']>0
+            assert p.evaluate("window['ga-disable-"+ID+"']") is False
+            # Korean approved guide uses the same local analytics module and
+            # never a separate original GA tag. Only the fixed path is sent.
+            p.goto(PUBLIC+'/guides/ko/best-clubs-roppongi.html');gate(p);wait_event(p,'page_view')
+            assert len(events(p,'page_view'))==1 and events(p,'page_view')[0][2]['content_language']=='ko'
+            assert events(p,'page_view')[0][2]['page_location']==PUBLIC+'/guides/ko/best-clubs-roppongi.html'
+            p.goto(PUBLIC+'/legal/privacy?lang=ko');gate(p);wait_event(p,'page_view')
+            assert events(p,'page_view')[0][2]['content_language']=='ko'
+            p.locator('#tng-cookie-settings').click()
+            p.get_by_role('button',name='거부',exact=True).click()
+            assert p.evaluate("window['ga-disable-"+ID+"']===true")
+            saved=p.evaluate("(k)=>JSON.parse(localStorage.getItem(k))",PREF)
+            assert saved['choice']=='decline' and 'ko_translation_version' not in saved
+            count=len(req)
+            p.goto(PUBLIC+'/?lang=ja');gate(p);assert not dl(p) and len(req)==count
+            p.goto(PUBLIC+'/guides/ko/best-clubs-roppongi.html');gate(p);assert not dl(p) and len(req)==count
+            c.close()
+            # Unknown query or PII-bearing routes remain blocked even after Korean acceptance.
+            approved_pref="if(!localStorage.getItem('"+PREF+"'))localStorage.setItem('"+PREF+"',JSON.stringify({choice:'accept',version:"+str(policy)+",ko_translation_version:"+str(ko_version)+",expires:Date.now()+86400000}))"
+            c,p,req=open_context(inject=approved_pref,ko_config=ko_config)
+            p.goto(PUBLIC+'/contact.html?lang=ko&name=fixture%40example.invalid')
+            expect(p.locator('#contactTitle')).to_be_visible();gate(p);assert not dl(p) and not req
+            p.goto(PUBLIC+'/?lang=ko');gate(p);wait_event(p,'page_view')
+            before=len(events(p))
+            p.evaluate("go('store',"+str(stores[0]['id'])+")");wait_event(p,'store_detail_view')
+            p.evaluate("go('cast',"+str(casts[0]['id'])+")");wait_event(p,'cast_detail_view')
+            assert 'cast_id' not in events(p,'cast_detail_view')[0][2]
+            assert 'fixture@example.invalid' not in json.dumps(dl(p),default=str)
+            p.evaluate("go('mypage')");p.wait_for_function("window['ga-disable-"+ID+"']===true")
+            assert not events(p,'booking_complete');c.close()
+            # A Korean draft edit invalidates the old release and approved
+            # translation version, even though the source revision is unchanged.
+            api('/api/legal/admin/ko/privacy',token,{**copy_ko,'body':copy_ko['body']+' 수정 테스트.','translation_version':ko_version,'action':'draft'},'PUT')
+            current_ko=next(x for x in api('/api/legal/ko/pages')['pages'] if x['slug']=='privacy')
+            assert not current_ko['released'] and current_ko['base_version']==policy
+            c,p,req=open_context(inject=approved_pref,ko_config=ko_config)
+            p.goto(PUBLIC+'/?lang=ko');expect(p.locator('html')).to_have_attribute('lang','ko')
+            expect(p.locator('#app h1')).to_be_visible();p.wait_for_timeout(300)
+            assert not dl(p) and not req;gate(p,False);c.close()
+            # A new original privacy revision invalidates every prior consent,
+            # even if the old Korean translation and config are present.
+            item=api('/api/legal/pages/privacy')
+            translations=item['translations']
+            translations['ja']['body']+=' Revised synthetic fixture.'
+            item=api('/api/legal/admin/pages/privacy/draft',token,{'base_version':item['version'],'translations':translations},'PUT')
+            api('/api/legal/admin/pages/privacy/visibility',token,{'action':'publish','reviewed':True,'base_version':item['draft_version'],'finalized':True},'POST')
+            c,p,req=open_context(inject=approved_pref,ko_config=ko_config)
+            p.goto(PUBLIC+'/?lang=ko');expect(p.locator('html')).to_have_attribute('lang','ko')
+            expect(p.locator('#app h1')).to_be_visible();p.wait_for_timeout(300)
+            assert not dl(p) and not req;gate(p,False);c.close()
             browser.close()
+            print('PASS: Korean preview and stale/missing independent approval blocked; actual released privacy gate + Korean opt-in required, Korean guide/legal SPA measure only fictional safe events; revoke global, PII and private routes blocked.')
+            print('PASS: Korean preview blocked before and after prior consent; approved locales unaffected.')
             print('PASS: local-fixture consent gate, accept/decline/revoke, SPA dedup, area/language/click/detail/contact events, no PII fixture strings, staff/private exclusion, static guide, no Google production calls.')
     finally:
         proc.terminate();proc.wait(timeout=10)

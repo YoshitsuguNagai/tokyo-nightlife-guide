@@ -12,6 +12,8 @@ const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const { db, hashPassword, verifyPassword } = require('./db');
+const koTranslations = require('./translation-module');
+koTranslations.initTranslations(db);
 
 // Keep existing LINE data intact while moving previously saved TikTok links into their own field.
 function officialTikTokUrl(value) {
@@ -90,6 +92,7 @@ function prepareCastYouTube(req, res) {
 
 const app = express();
 app.use(express.json({ limit: '12mb' })); // base64画像アップロード許容
+app.use('/api',(req,res,next)=>{if(koTranslations.previewEnabled()||req.query?.locale==='ko'||req.query?.lang==='ko')res.set('Cache-Control','no-store');next();});
 require('./seo').mountSeo(app,{db});
 app.use(express.static(path.join(__dirname, 'public')));
 const UPLOAD_DIR = path.join(__dirname, 'public', 'uploads');
@@ -102,6 +105,7 @@ async function translateText(text, from, to, strict = false) {
   text = String(text || '').trim();
   if (!text) return '';
   if (from === to) return text;
+  if ([from,to].some(l=>typeof l==='string'&&/^ko(?:[-_]|$)/i.test(l))) return '';
   const key = process.env.DEEPL_API_KEY;
   // 1) DeepL（キー設定時）
   if (key) {
@@ -166,6 +170,14 @@ function adminOnly(req, res, next) {
   next();
 }
 const legal = require('./legal').mountLegal(app, {db, auth, adminOnly});
+// Only authenticated administrators may prepare/import reviewed Korean content.
+// Public visibility remains disabled until an explicit persisted release action.
+koTranslations.mountTranslations(app,{db,auth,adminOnly});
+const wantsKo=req=>req?.query?.locale==='ko'||req?.query?.lang==='ko';
+const koPublicRequest=req=>wantsKo(req)&&koTranslations.publicEnabled(db);
+const koRequest=req=>koTranslations.previewEnabled()||koPublicRequest(req);
+const addKo = (type,row,req) => koRequest(req)?koTranslations.decorate(db,type,row,{preview:koTranslations.previewEnabled()}):row;
+const addKoRows = (type,rows,req) => rows.map(row=>addKo(type,row,req));
 /* リソース所有権チェック: admin=全権限 / store=自店舗のみ / cast=自分のみ */
 const owns = {
   stores:  (u,id)=> u.role==='admin' || (u.role==='store' && u.store_id===id),
@@ -179,10 +191,10 @@ const convId = (uid, sid, cid) => cid ? `u${uid}-c${cid}` : `u${uid}-s${sid}`;
 /* ---------- utils ---------- */
 const clean = s => String(s ?? '').slice(0, 8000);
 const int = v => parseInt(v, 10) || 0;
-function storeWithStats(s) {
+function storeWithStats(s,req) {
   const r = db.prepare(`SELECT ROUND(AVG(rating),1) avg, COUNT(*) cnt FROM reviews WHERE store_id=? AND cast_id IS NULL AND status='approved'`).get(s.id);
   const area = s.area_id ? db.prepare('SELECT * FROM areas WHERE id=?').get(s.area_id) : null;
-  return { ...s, rating_avg: r.avg || 0, review_count: r.cnt, area };
+  return { ...addKo('store',s,req), rating_avg: r.avg || 0, review_count: r.cnt, area:addKo('area',area,req) };
 }
 
 /* ---------- 画像アップロード (Cloudinary優先 / 未設定時ローカル) ---------- */
@@ -212,9 +224,10 @@ app.post('/api/upload', auth, adminOnly, async (req, res) => {
 /* ---------- PUBLIC API ---------- */
 app.get('/api/settings', (req, res) => {
   const rows = db.prepare('SELECT * FROM settings').all();
-  res.json(Object.fromEntries(rows.map(r => [r.key, r.value])));
+  res.set('Cache-Control','no-store');
+  res.json({...Object.fromEntries(rows.map(r => [r.key, r.value])),ko_preview:koTranslations.previewEnabled(),ko_public:koTranslations.publicEnabled(db)});
 });
-app.get('/api/areas', (req, res) => res.json(db.prepare(`SELECT * FROM areas WHERE status='published' ORDER BY sort_order`).all()));
+app.get('/api/areas', (req, res) => res.json(addKoRows('area',db.prepare(`SELECT * FROM areas WHERE status='published' ORDER BY sort_order`).all(),req)));
 
 app.get('/api/stores', (req, res) => {
   const q = req.query;
@@ -231,21 +244,24 @@ app.get('/api/stores', (req, res) => {
     if (lo) { sql += ' AND budget_max>=?'; p.push(int(lo)); }
     if (hi) { sql += ' AND budget_min<=?'; p.push(int(hi)); }
   }
-  if (q.q) { sql += ' AND (name_ja LIKE ? OR name_en LIKE ? OR name_zh LIKE ?)'; const w = '%' + clean(q.q) + '%'; p.push(w, w, w); }
+  const koreanSearch=koRequest(req)&&typeof q.q==='string'&&/\p{Script=Hangul}/u.test(q.q);
+  if (q.q&&!koreanSearch) { sql += ' AND (name_ja LIKE ? OR name_en LIKE ? OR name_zh LIKE ?)'; const w = '%' + clean(q.q) + '%'; p.push(w, w, w); }
   if (q.recommended === '1') sql += ' AND is_recommended=1';
   sql += q.sort === 'popular'
     ? ` ORDER BY (SELECT COUNT(*) FROM reviews r WHERE r.store_id=stores.id AND r.status='approved') DESC, sort_order`
     : ' ORDER BY is_recommended DESC, sort_order';
-  res.json(db.prepare(sql).all(...p).map(storeWithStats));
+  let rows=db.prepare(sql).all(...p).map(s=>storeWithStats(s,req));
+  if(koreanSearch) { const needle=clean(q.q).trim().toLowerCase(); rows=rows.filter(r=>['name_ja','name_en','name_zh','name_ko'].some(k=>String(r[k]||'').toLowerCase().includes(needle))); }
+  res.json(rows);
 });
 
 app.get('/api/stores/:id', (req, res) => {
   const s = db.prepare(`SELECT * FROM stores WHERE id=? AND status='published'`).get(int(req.params.id));
   if (!s) return res.status(404).json({ error: 'not found' });
-  const out = storeWithStats(s);
-  out.casts = db.prepare(`SELECT * FROM casts WHERE store_id=? AND status='published' ORDER BY sort_order`).all(s.id);
-  out.reviews = db.prepare(`SELECT * FROM reviews WHERE store_id=? AND cast_id IS NULL AND status='approved' ORDER BY created_at DESC`).all(s.id);
-  out.events = db.prepare(`SELECT * FROM events WHERE store_id=? AND status='published' ORDER BY event_date`).all(s.id);
+  const out = storeWithStats(s,req);
+  out.casts = addKoRows('cast',db.prepare(`SELECT * FROM casts WHERE store_id=? AND status='published' ORDER BY sort_order`).all(s.id),req);
+  out.reviews = addKoRows('review',db.prepare(`SELECT * FROM reviews WHERE store_id=? AND cast_id IS NULL AND status='approved' ORDER BY created_at DESC`).all(s.id),req);
+  out.events = addKoRows('event',db.prepare(`SELECT * FROM events WHERE store_id=? AND status='published' ORDER BY event_date`).all(s.id),req);
   out.coupons = [];
   res.json(out);
 });
@@ -264,16 +280,17 @@ app.get('/api/casts', (req, res) => {
   ['birthplace','style_type','alcohol','skill','face','body_style','hair'].forEach(k => {
     if (q[k]) { sql += ` AND c.${k}=?`; p.push(clean(q[k])); }
   });
-  res.json(db.prepare(sql + ' ORDER BY c.is_popular DESC, c.sort_order').all(...p));
+  res.json(addKoRows('cast',db.prepare(sql + ' ORDER BY c.is_popular DESC, c.sort_order').all(...p),req));
 });
 app.get('/api/casts/:id', (req, res) => {
   const c = db.prepare(`SELECT c.*, s.name_ja store_name_ja, s.name_en store_name_en, s.name_zh store_name_zh FROM casts c JOIN stores s ON s.id=c.store_id WHERE c.id=? AND c.status='published'`).get(int(req.params.id));
   if (!c) return res.status(404).json({ error: 'not found' });
-  c.reviews = db.prepare(`SELECT * FROM reviews WHERE cast_id=? AND status='approved' ORDER BY created_at DESC`).all(c.id);
+  c.reviews = addKoRows('review',db.prepare(`SELECT * FROM reviews WHERE cast_id=? AND status='approved' ORDER BY created_at DESC`).all(c.id),req);
   const r = db.prepare(`SELECT ROUND(AVG(rating),1) avg, COUNT(*) cnt FROM reviews WHERE cast_id=? AND status='approved'`).get(c.id);
   c.rating_avg = r.avg || 0; c.review_count = r.cnt;
   c.others = db.prepare(`SELECT c2.id, c2.display_name, c2.name, c2.photo, c2.hue, c2.english_ok, c2.chinese_ok, c2.height, c2.recommend_ja, c2.recommend_en, c2.recommend_zh, s2.name_ja store_name_ja, s2.name_en store_name_en, s2.name_zh store_name_zh FROM casts c2 JOIN stores s2 ON s2.id=c2.store_id WHERE c2.store_id=? AND c2.id!=? AND c2.status='published' ORDER BY c2.is_popular DESC, c2.sort_order LIMIT 8`).all(c.store_id, c.id);
-  res.json(c);
+  c.others=addKoRows('cast',c.others,req);
+  res.json(addKo('cast',c,req));
 });
 
 app.get('/api/events', (req, res) => {
@@ -285,37 +302,37 @@ app.get('/api/events', (req, res) => {
   else if (req.query.when === 'week') sql += ` AND e.event_date<=date('now','+9 hours','+7 days') AND ${lastDay}>=${today}`;
   else if (req.query.when === 'upcoming') sql += ` AND ${lastDay}>=${today}`;
   if (EVENT_CATEGORIES.includes(req.query.category)) { sql += ' AND e.category=?'; args.push(req.query.category); }
-  res.json(db.prepare(sql + ' ORDER BY e.event_date,e.start_time,e.id').all(...args));
+  res.json(addKoRows('event',db.prepare(sql + ' ORDER BY e.event_date,e.start_time,e.id').all(...args),req));
 });
 app.get('/api/events/:id', (req, res) => {
   const e = db.prepare(`SELECT e.*, s.name_en store_name_en, s.name_ja store_name_ja, s.name_zh store_name_zh, s.address store_address, s.open_hours store_hours, s.budget_min, s.budget_max, s.hue store_hue FROM events e JOIN stores s ON s.id=e.store_id WHERE e.id=? AND e.status='published' AND s.status='published'`).get(int(req.params.id));
   if (!e) return res.status(404).json({ error: 'not found' });
-  res.json(e);
+  res.json(addKo('event',e,req));
 });
 
 // Coupons are retired on the public site. Keep historical records and admin access.
 app.get('/api/coupons', (req, res) => res.json([]));
-app.get('/api/blogs', (req, res) => res.json(db.prepare(`SELECT id,slug,category,title_ja,title_en,title_zh,seo_description,hue,created_at FROM blogs WHERE status='published' ORDER BY created_at DESC`).all()));
+app.get('/api/blogs', (req, res) => res.json(addKoRows('blog',db.prepare(`SELECT id,slug,category,title_ja,title_en,title_zh,seo_description,hue,created_at FROM blogs WHERE status='published' ORDER BY created_at DESC`).all(),req)));
 app.get('/api/blogs/:slug', (req, res) => {
   const b = db.prepare(`SELECT * FROM blogs WHERE slug=? AND status='published'`).get(clean(req.params.slug));
   if (!b) return res.status(404).json({ error: 'not found' });
-  res.json(b);
+  res.json(addKo('blog',b,req));
 });
 app.get('/api/reviews', (req, res) => res.json(
-  db.prepare(`SELECT r.*, s.name_en store_name_en, s.name_ja store_name_ja, s.name_zh store_name_zh FROM reviews r JOIN stores s ON s.id=r.store_id WHERE r.status='approved' ORDER BY r.created_at DESC LIMIT 50`).all()));
+  addKoRows('review',db.prepare(`SELECT r.*, s.name_en store_name_en, s.name_ja store_name_ja, s.name_zh store_name_zh FROM reviews r JOIN stores s ON s.id=r.store_id WHERE r.status='approved' ORDER BY r.created_at DESC LIMIT 50`).all(),req)));
 app.get('/api/reviews/summary', (req, res) => {
   const r = db.prepare(`SELECT ROUND(AVG(rating),1) avg, COUNT(*) cnt FROM reviews WHERE status='approved'`).get();
   res.json({ avg: r.avg || 0, cnt: r.cnt });
 });
 
 /* Review publication still requires moderator approval. */
-const REVIEW_LANGS = new Set(['ja', 'en', 'zh']);
+const REVIEW_LANGS = new Set(['ja', 'en', 'zh', 'ko']);
 const REVIEW_BODY_MAX = 1500;
 app.post('/api/reviews', (req, res) => {
   const b = req.body || {};
   const storeId = Number(b.store_id), castId = b.cast_id == null ? null : Number(b.cast_id);
   const rating = Number(b.rating), body = typeof b.body === 'string' ? b.body.trim() : '';
-  if (!Number.isSafeInteger(storeId) || storeId < 1 || !Number.isInteger(rating) || rating < 1 || rating > 5 || !body || body.length > REVIEW_BODY_MAX || !REVIEW_LANGS.has(b.language))
+  if (!Number.isSafeInteger(storeId) || storeId < 1 || !Number.isInteger(rating) || rating < 1 || rating > 5 || !body || body.length > REVIEW_BODY_MAX || !REVIEW_LANGS.has(b.language) || (b.language==='ko'&&!koTranslations.previewEnabled()))
     return res.status(400).json({ error: 'invalid_review' });
   if (!db.prepare("SELECT id FROM stores WHERE id=? AND status='published'").get(storeId)
       || (castId !== null && (!Number.isSafeInteger(castId) || !db.prepare("SELECT id FROM casts WHERE id=? AND store_id=? AND status='published'").get(castId, storeId))))
@@ -334,6 +351,17 @@ app.get('/api/reviews/:id/translation', async (req,res) => {
   const r = db.prepare("SELECT id,title,body,language FROM reviews WHERE id=? AND status='approved'").get(id);
   if (!r) return res.status(404).json({error:'review_not_found'});
   if (r.language === to || !REVIEW_LANGS.has(r.language)) return res.json({original:true});
+  // New Korean workflow never transmits user review text to an external provider.
+  // Moderator-reviewed manual Korean translation only; Korean originals are kept intact.
+  if (to==='ko'||r.language==='ko') {
+    if(!koTranslations.previewEnabled()&&!koTranslations.publicEnabled(db))return res.status(404).json({error:'translation_unavailable'});
+    if(to==='ko') {
+      const full=koTranslations.findEntity(db,'review',id);
+      const t=koTranslations.translationsFor(db,'review',full,{released:koTranslations.publicEnabled(db)&&!koTranslations.previewEnabled()});
+      if(t.ready) return res.json({title:t.values.title_ko||'',body:t.values.body_ko});
+    }
+    return res.json({error:'translation_unavailable'});
+  }
   const key = crypto.createHash('sha256').update(JSON.stringify([id,to,r.language,r.title,r.body])).digest('hex');
   if (reviewTranslations.has(key)) return res.json(reviewTranslations.get(key));
   if (!reviewTranslationsPending.has(key)) {
@@ -354,7 +382,9 @@ app.get('/api/reviews/:id/translation', async (req,res) => {
 /* 翻訳 */
 app.post('/api/translate', async (req, res) => {
   try {
-    const { text, from, to } = req.body;
+    const { text, from, to } = req.body || {};
+    // Korean catalog translation is manual/reviewed, never a generic third-party translation request.
+    if ([from,to].some(l=>typeof l==='string'&&/^ko(?:[-_]|$)/i.test(l))) return res.status(400).json({error:'manual_korean_translation_required'});
     const translated = await translateText(clean(text), clean(from || 'ja'), clean(to || 'en'));
     res.json({ translated });
   } catch (e) {

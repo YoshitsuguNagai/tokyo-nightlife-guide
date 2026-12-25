@@ -29,7 +29,7 @@ async function stop(){if(child&&child.exitCode===null){child.kill();await once(c
 function snapshot(){
   const db=new Database(dbPath,{readonly:true});
   try{
-    return Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'legal_%'").all().map(({name})=>[name,db.prepare('SELECT * FROM "'+name.replaceAll('"','""')+'" ORDER BY ROWID').all()]));
+    return Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('legal_ko_revisions','content_translations','korean_release','korean_release_catalog','legal_ko_release','legal_ko_release_history')").all().map(({name})=>[name,db.prepare('SELECT * FROM "'+name.replaceAll('"','""')+'" ORDER BY ROWID').all()]));
   }finally{db.close();}
 }
 (async()=>{
@@ -50,6 +50,10 @@ function snapshot(){
     else assert.equal(after[name].length,rows.length);
   }
   checks++;
+  const migration=new Database(dbPath,{readonly:true});
+  check(migration.prepare('SELECT public_enabled FROM korean_release WHERE id=1').get().public_enabled===0,'new Korean release defaults to off');
+  for(const name of ['korean_release_catalog','legal_ko_release','legal_ko_release_history'])check(migration.prepare('SELECT count(*) AS n FROM '+name).get().n===0,'no preapproved/released Korean rows');
+  migration.close();
   check((await api('/api/legal/pages')).data.pages.length===0,'seed is private');
   for(const slug of slugs){
     check((await api('/legal/'+slug)).status===404,'draft route 404');

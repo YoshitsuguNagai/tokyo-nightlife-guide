@@ -16,6 +16,7 @@
   --sans:'Noto Sans JP','Noto Sans SC','Helvetica Neue',Arial,sans-serif;
 }
 *{margin:0;padding:0;box-sizing:border-box}
+html[lang="ko"] body{--sans:system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;--serif:"Cormorant Garamond",system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 html[lang="zh"] body{--sans:'Noto Sans SC','Noto Sans JP','Helvetica Neue',Arial,sans-serif}
 body{background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:15px;line-height:1.75;letter-spacing:.02em;padding-bottom:76px;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
@@ -35,6 +36,11 @@ h1,h2,h3{line-height:1.35}
 .langs{display:flex;gap:2px;background:var(--bg3);border:1px solid var(--line);border-radius:24px;padding:3px}
 .langs button{background:none;border:0;color:var(--sub);padding:7px 13px;border-radius:18px;font-size:12px;font-weight:500;letter-spacing:.05em;cursor:pointer;font-family:var(--sans);min-height:34px;-webkit-appearance:none;appearance:none}
 .langs button.on{background:var(--gold);color:#111;font-weight:700}
+.langs [hidden]{display:none!important}
+.langs .ko-short{display:none}
+@media(max-width:480px){.langs .ko-full{display:none}.langs .ko-short{display:inline}.hdr:has([data-lang="ko"]:not([hidden])) .langs button{padding-inline:7px}.hdr:has([data-lang="ko"]:not([hidden])) .logo{font-size:15px;letter-spacing:.04em}}
+@media(max-width:350px){.hdr:has([data-lang="ko"]:not([hidden])) .langs button{padding-inline:5px;font-size:11px}.hdr:has([data-lang="ko"]:not([hidden])) .logo{font-size:13px}}
+
 .hero{position:relative;padding:76px 22px 52px;text-align:center;background:linear-gradient(180deg,#171410,#0b0b0c)}
 .hero::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,rgba(201,162,39,.16),transparent 62%)}
 .hero h1{position:relative;font-family:var(--serif);font-size:38px;font-weight:600;letter-spacing:.06em;color:#f3ead2}
@@ -274,8 +280,8 @@ body:has(#app .fixed-cta a[href^="/contact.html?"]) .footer-consult{display:none
 @media(max-width:540px){.visit-price-grid{grid-template-columns:1fr}}
 </style>
 <link rel="sitemap" type="application/xml" href="https://tngtokyo.jp/sitemap.xml">
-<link rel="stylesheet" href="/assets/concierge.css"><script src="/assets/concierge.js?v=analytics-1" defer></script>
-<link rel="stylesheet" href="/assets/legal.css?v=footer-cards-1"><script src="/assets/legal-ui.js?v=analytics-1"></script>
+<link rel="stylesheet" href="/assets/concierge.css?v=ko-preview-1"><script src="/assets/concierge.js?v=ko-release-1" defer></script>
+<link rel="stylesheet" href="/assets/legal.css?v=footer-cards-1"><script src="/assets/legal-ui.js?v=ko-release-1"></script>
 </head>
 <body>
 <svg class="venue-logo-effects" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -287,13 +293,15 @@ body:has(#app .fixed-cta a[href^="/contact.html?"]) .footer-consult{display:none
     <button type="button" data-lang="ja" onclick="setLang('ja')">JP</button>
     <button type="button" data-lang="en" onclick="setLang('en')">EN</button>
     <button type="button" data-lang="zh" onclick="setLang('zh')">中文</button>
+    <button type="button" data-lang="ko" aria-label="한국어" onclick="setLang('ko')" hidden><span class="ko-full">한국어</span><span class="ko-short" aria-hidden="true">KR</span></button>
   </div>
   <button type="button" class="home-jump" id="home-jump" onclick="go('home')" hidden></button>
 </header>
 <main id="app"></main>
-<footer>◆ <span class="logo notranslate" id="f_sitename" translate="no">Tokyo Nightlife Guide</span><br><br>Discover the best clubs &amp; nightlife experiences in Tokyo.<br><a class="tng-invite footer-consult" data-tng-invite hidden></a><div class="tng-legal-footer" id="tng-legal-footer"></div></footer>
+<footer>◆ <span class="logo notranslate" id="f_sitename" translate="no">Tokyo Nightlife Guide</span><br><br><span id="footer-description">Discover the best clubs &amp; nightlife experiences in Tokyo.</span><br><a class="tng-invite footer-consult" data-tng-invite hidden></a><div class="tng-legal-footer" id="tng-legal-footer"></div></footer>
 <nav class="footer-nav" id="fnav"></nav>
-<script id="tng-analytics-js" src="/assets/analytics.js?v=1"></script>
+<script id="tng-analytics-js" src="/assets/analytics.js?v=ko-release-1"></script>
+<script src="/assets/i18n-ko.js?v=ko-release-1"></script>
 <script>
 /* ================= inline SVG icons (統一デザイン) ================= */
 const ICONS = {
@@ -404,7 +412,14 @@ const I = {
   chat_club:'与店铺聊天',reservation:'预约',need_login_chat:'请登录后使用聊天',resv_sent:'预约请求已发送',inquiry:'咨询',fav_add:'已添加到收藏',fav_del:'已从收藏删除',fav_stores:'收藏的店铺',fav_casts:'收藏的公关',coupon_expired:'已过期',resv_date:'希望日期',resv_time:'希望时间',resv_people:'人数',view_coupon:'优惠券详情',chat_cast:'与公关聊天',rv_min:'请填写200字以上的评价。',rv_ph:'请用200字以上详细描述店铺氛围、服务、价格和亮点。',forgot:'忘记密码',reset_sent:'已发送重置链接。（发送邮件需配置SMTP，见README）',reset_done:'密码已更新，请登录。',new_pw:'新密码（8位以上）',set_pw:'设置',reply_from_store:'店铺的回复',reply_from_cast:'公关的回复',reply_from_site:'Tokyo Nightlife Guide的回复',reply_ph:'输入回复...',
   h1:'150cm以下',h2:'150〜159cm',h3:'160〜169cm',h4:'170cm以上',f_lang:'语言',f_style_type:'类型',f_body_style:'身材'},
 };
-let LANG = localStorage.getItem('tng_lang') || 'en';
+const KO_COPY = window.TNG_KO_COPY || {ui:{},details:{},cost:{},rate:{},castFilters:{},review:{},events:{},scene:{},sceneTabs:{},visitPrice:{},guides:{}};
+I.ko = KO_COPY.ui;
+let KO_ENABLED = false, KO_PUBLIC = false;
+const availableLang = l => Object.hasOwn(I,l) && (l!=='ko'||KO_ENABLED);
+const savedLang = () => {try{return localStorage.getItem('tng_lang')||'en'}catch{return 'en'}};
+let LANG = ['ja','en','zh'].includes(savedLang()) ? savedLang() : 'en';
+const koFallback = value => value ? '［원문·번역 준비 중］ '+value : '';
+const koDraft = value => value ? '［검토 전 번역］ '+value : '';
 const t = k => I[LANG]?.[k] ?? I.en[k] ?? k;
 // Detail values are stored in Japanese; localize known values without changing stored data.
 const DETAIL_TR = {
@@ -545,6 +560,28 @@ function translateDetail(value, field){
   const v = String(value ?? '').trim();
   if (!v) return '—';
   if (LANG === 'ja') return v;
+  if (LANG === 'ko') {
+    const word = x => KO_COPY.details[x] || (/[ぁ-ゖァ-ヺ一-龯]/u.test(x) ? koFallback(x) : x);
+    if (field === 'cost') {
+      if (Object.hasOwn(KO_COPY.cost,v)) return KO_COPY.cost[v];
+      // Preserve unknown fee conditions verbatim; never infer inclusion of taxes.
+      return /[ぁ-ゖァ-ヺ一-龯]/u.test(v) ? koFallback(v) : v;
+    }
+    if(field==='closed'){
+      const [days,note='']=v.split(/\s*※\s*/,2);
+      const text=days.trim().replace(/[)）]$/,'').split(DETAIL_PATTERNS.split).map(part=>{
+        const m=part.match(DETAIL_PATTERNS.closed);
+        return word(m ? SHORT_DAYS[m[1].replace(/曜$/,'')]||m[1] : part);
+      }).join(', ');
+      return note ? text+' ('+word(note)+')' : text;
+    }
+    if(field==='pay'||field==='hobbies')return v.split(field==='hobbies'?/\s*[,、，・／/。．.\n]+\s*/:DETAIL_PATTERNS.split).filter(Boolean).map(word).join(', ');
+    if(field==='hours'){
+      let out=v.replace(DETAIL_PATTERNS.time,(m,h,min)=>h?Number(h.normalize('NFKC'))+':'+(min?min.normalize('NFKC').padStart(2,'0'):'00'):(KO_COPY.details[m]||m)).replace(/[〜～]/g,'–');
+      return /[ぁ-ゖァ-ヺ一-龯]/u.test(out) ? koFallback(v) : out;
+    }
+    return word(v);
+  }
   const i = LANG === 'zh' ? 1 : 0;
   const word = x => Object.hasOwn(DETAIL_TR, x) ? DETAIL_TR[x][i] : x;
 
@@ -687,7 +724,8 @@ const MAIN_FLOOR_ESTIMATES = {
 const MAIN_FLOOR_NOTE = {
   ja: '掲載料金は、通常のメイン席1名・最初の1セットの最安時間帯の目安（税込・サービス料込）です。追加注文・指名・延長・VIP料金は別です。',
   en: 'Prices are estimates per guest for the lowest-priced regular main-floor set, including tax and service. Orders, hostess requests, extensions and VIP charges are extra.',
-  zh: '价格为普通主厅最低时段每位首个套餐的参考价，含税及服务费。点单、指名、延时及VIP费用另计。'
+  zh: '价格为普通主厅最低时段每位首个套餐的参考价，含税及服务费。点单、指名、延时及VIP费用另计。',
+  ko: '일반 메인석 1인 첫 세트의 가장 저렴한 시간대 예상 요금입니다(세금·매장 서비스 요금 포함). 주문 요금, 지명료, 연장 요금, VIP석 요금은 별도입니다.'
 };
 function venueEstimate(s) {
   const rate = MAIN_FLOOR_ESTIMATES[s.id];
@@ -698,8 +736,8 @@ function venuePriceDetails(s) {
   const rate = venueEstimate(s);
   if (!rate) return '';
   const band = rate.band ? ' · ' + rate.band : '';
-  const heading = {ja:'1名・'+rate.time+'分'+band,en:'Per guest · '+rate.time+' min'+band,zh:'每位 · '+rate.time+'分钟'+band};
-  return '<br><small>'+esc(heading[LANG] || heading.en)+'<br>'+esc(rate[LANG] || rate.en)+'<br>'+esc(MAIN_FLOOR_NOTE[LANG] || MAIN_FLOOR_NOTE.en)+'</small>';
+  const heading = {ja:'1名・'+rate.time+'分'+band,en:'Per guest · '+rate.time+' min'+band,zh:'每位 · '+rate.time+'分钟'+band,ko:'1인 · '+rate.time+'분'+band};
+  return '<br><small>'+esc(heading[LANG] || heading.en)+'<br>'+esc(LANG==='ko' ? KO_COPY.rate[s.id]||koFallback(rate.ja||rate.en) : rate[LANG] || rate.en)+'<br>'+esc(MAIN_FLOOR_NOTE[LANG] || MAIN_FLOOR_NOTE.en)+'</small>';
 }
 const VISIT_PRICE_COPY = {
   ja:{heading:'来店シーン別の料金',main:'メイン席・1名',vip:'VIP個室・2名で利用する場合',vipNote:'個室料、利用時間、最低利用人数や追加料金はお店・日時で変わります。人数と日時をTNGにお伝えいただければ、空き状況と2名分の総額を確認します。',unknown:'この条件の料金はTNGへご相談ください。'},
@@ -707,46 +745,81 @@ const VISIT_PRICE_COPY = {
   zh:{heading:'按到店场景查看费用',main:'普通主厅 · 1位',vip:'VIP包间 · 2位',vipNote:'包间费、套餐时长、最低人数及附加费用因店铺和到店时间而异。请告知 TNG 日期和人数，我们会确认是否有空位及两位的总费用。',unknown:'此场景的费用请向 TNG 咨询。'}
 };
 function visitPriceOptions(s) {
-  const c=VISIT_PRICE_COPY[LANG] || VISIT_PRICE_COPY.en;
+  const c=LANG==='ko'?KO_COPY.visitPrice:VISIT_PRICE_COPY[LANG] || VISIT_PRICE_COPY.en;
   const rate=venueEstimate(s);
   return `<section class="visit-prices" aria-label="${esc(c.heading)}"><h3>${esc(c.heading)}</h3><div class="visit-price-grid">
     <div><strong>${esc(c.main)}</strong><p>${esc(rate?detailBudget(s):c.unknown)}${rate?venuePriceDetails(s):''}</p></div>
-    <div><strong>${esc(c.vip)}</strong><p>${esc(c.vipNote)}</p>${conciergeLink('store',L(s,'name'),true,'sm ghost')}</div>
+    <div><strong>${esc(c.vip)}</strong><p>${esc(c.vipNote)}</p>${conciergeLink('store',quoteName(s),true,'sm ghost',s.id)}</div>
   </div></section>`;
 }
 function venueBudgetLabel() {
-  return ({ja:'料金目安（税・サービス料込）',en:'Estimated price (tax & service included)',zh:'参考价（含税及服务费）'})[LANG];
+  return ({ja:'料金目安（税・サービス料込）',en:'Estimated price (tax & service included)',zh:'参考价（含税及服务费）',ko:'예상 요금(세금·매장 서비스 요금 포함)'})[LANG];
 }
 
 function detailBudget(s){
   const min = Number(s.budget_min) || 0, max = Number(s.budget_max) || 0;
   const yen = n => '¥'+n.toLocaleString('en-US');
   if (min <= 0 && max <= 0) return '—';
-  if (min <= 0) return LANG==='en' ? 'Up to '+yen(max) : LANG==='zh' ? '最高'+yen(max) : '〜'+yen(max);
+  if (min <= 0) return LANG==='en' ? 'Up to '+yen(max) : LANG==='zh' ? '最高'+yen(max) : LANG==='ko' ? yen(max)+' 이하' : '〜'+yen(max);
   if (max > 0 && max !== min) return yen(min)+(LANG==='ja'?'〜':' – ')+yen(max);
   if (max > 0) return yen(min);
-  return LANG==='en' ? 'From '+yen(min) : LANG==='zh' ? yen(min)+'起' : yen(min)+'〜';
+  return LANG==='en' ? 'From '+yen(min) : LANG==='zh' ? yen(min)+'起' : LANG==='ko'?yen(min)+'부터':yen(min)+'〜';
 }
 function castCount(n){
   if (LANG === 'en') return n+' '+(n===1 ? 'person' : 'people');
-  return n+(LANG==='zh'?'位':'人');
+  return n+(LANG==='zh'?'位':LANG==='ko'?'명':'人');
 }
 
 
-const L = (o, f) => o[f + '_' + LANG] || o[f + '_en'] || o[f + '_ja'] || '';
+const Lraw = (o,f) => o[f+'_'+LANG] || o[f+'_en'] || o[f+'_ja'] || '';
+const quoteName = o=>LANG==='ko'?(o.name_ja||o.name_en||o.name_zh||o.name_ko||''):Lraw(o,'name');
+const L = (o,f) => {
+  if(LANG!=='ko')return Lraw(o,f);
+  const status=o._ko_fields?.[f];
+  const val=o[f+'_ko'];
+  const original=o[f+'_ja']||o[f+'_en']||o[f+'_zh']||'';
+  // Release only source-bound reviewed text, never draft text even if an old
+  // response or fixture accidentally contains it.
+  if(KO_PUBLIC)return val&&status==='reviewed'?val:status==='not_applicable'?original:koFallback(original);
+  // Official names copied byte-for-byte from an existing published name are
+  // not invented translations. Keep the name/logo clean and flag only actual
+  // untranslated or draft text, so the preview label cannot obscure a brand.
+  if(val&&status==='draft'&&['name','store_name'].includes(f)&&[o[f+'_ja'],o[f+'_en'],o[f+'_zh']].includes(val))return val;
+  if(val && status==='draft')return koDraft(val);
+  if(val && status!=='stale'&&status!=='untranslated')return val;
+  return status==='not_applicable'?original:koFallback(original);
+};
+const castName = c => {const original=c.display_name||c.name||'';return LANG==='ko'&&KO_PUBLIC?(c._ko_fields?.name==='reviewed'&&c.name_ko?c.name_ko:koFallback(original)):original;};
+const storeName = o => LANG==='ko' ? L(o,'store_name') : o['store_name_'+LANG]||o.store_name_en||o.store_name_ja||'';
+const originalStoreName = o=>LANG==='ko'?(o.store_name_ja||o.store_name_en||o.store_name_zh||o.store_name_ko||''):(o['store_name_'+LANG]||o.store_name_en||o.store_name_ja||o.store_name_zh||'');
+
 /* 言語一元管理: localStorage + <html lang> + ボタン状態。Chrome の自動翻訳は translate="no" で無効化済み */
 function setLang(l){
-  if (!I[l]) l = 'en';
+  if (!availableLang(l)) l = 'en';
   window.TNGAnalytics?.languageChange(l,LANG);
+  const previous = LANG;
   LANG = l;
   try { localStorage.setItem('tng_lang', l); } catch(e){}
+  if(previous==='ko'||l==='ko'){
+    try{
+      const url=new URL(location.href);
+      if(l==='ko')url.searchParams.set('lang','ko');else url.searchParams.set('lang',l);
+      for(const key of ['store','cast','event','blog'])url.searchParams.delete(key);
+      if(['store','cast','event','blog'].includes(PAGE.name)&&PAGE.arg!=null)url.searchParams.set(PAGE.name,PAGE.arg);
+      history.replaceState(history.state,'',url);
+    }catch{}
+  }
   document.documentElement.lang = l;
   setSiteName(); markLang(); render();
 }
-function markLang(){ document.querySelectorAll('.langs button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG)); }
+function markLang(){ document.querySelectorAll('.langs button').forEach(b => {if(b.dataset.lang==='ko')b.hidden=!KO_ENABLED;b.classList.toggle('on', b.dataset.lang === LANG);b.setAttribute('aria-pressed',String(b.dataset.lang===LANG));}); }
 
 /* ================= helpers ================= */
-const API = (p, opt) => fetch(p, { ...opt, headers: { 'Content-Type':'application/json', ...(opt&&opt.headers), ...(TOKEN ? { Authorization:'Bearer '+TOKEN } : {}) } }).then(async r => {
+const catalogPath = (p,opt) => {
+  if(LANG!=='ko'||!KO_PUBLIC||(opt?.method||'GET').toUpperCase()!=='GET'||!/^\/api\/(areas|stores|casts|events|blogs|reviews)(?:[/?]|$)/.test(p)||p.includes('/translation'))return p;
+  const u=new URL(p,location.origin);u.searchParams.set('locale','ko');return u.pathname+u.search;
+};
+const API = (p, opt) => fetch(catalogPath(p,opt), { ...opt, headers: { 'Content-Type':'application/json', ...(opt&&opt.headers), ...(TOKEN ? { Authorization:'Bearer '+TOKEN } : {}) } }).then(async r => {
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && TOKEN) { TOKEN = ''; ME = null; try { localStorage.removeItem('tng_token'); } catch(e){} }
   return d;
@@ -833,7 +906,11 @@ function go(name, arg){
   PAGE = { name, arg }; HIST.push(PAGE);
   try {
     const url = new URL(location.href);
-    if (name === 'home') { url.searchParams.delete('store'); url.searchParams.delete('cast'); }
+    if (LANG==='ko') {
+      for(const k of ['store','cast','event','blog'])url.searchParams.delete(k);
+      if(['store','cast','event','blog'].includes(name)&&arg!=null)url.searchParams.set(name,arg);
+      url.searchParams.set('lang','ko');
+    } else if (name === 'home') { url.searchParams.delete('store'); url.searchParams.delete('cast'); }
     history.pushState({}, '', url);
   } catch(e){}
   window.scrollTo(0, 0); render();
@@ -907,28 +984,28 @@ function storeCard(s){
     </div>
     <div class="bd">
       <div>${featTags(s)}</div>
-      <div class="row"><button type="button" class="btn sm" onclick="event.stopPropagation();go('store',${s.id})">${t('view')}</button>${conciergeLink('store',L(s,'name'),false,'sm ghost')}</div>
+      <div class="row"><button type="button" class="btn sm" onclick="event.stopPropagation();go('store',${s.id})">${t('view')}</button>${conciergeLink('store',quoteName(s),false,'sm ghost',s.id)}</div>
     </div></div>`;
 }
 function castCardRail(c){
   const langs = (c.english_ok?`<span class="ltag">${t('eng_ok')}</span>`:'') + (c.chinese_ok?`<span class="ltag">${t('zh_ok')}</span>`:'');
   return `<div class="card ovl" onclick="go('cast',${c.id})">
-    <div class="ph" style="${imgStyle(c.photo, c.hue)}">${c.photo?'':esc(c.display_name||c.name).charAt(0)}</div>
+    <div class="ph" style="${imgStyle(c.photo, c.hue)}">${c.photo?'':esc(castName(c)).charAt(0)}</div>
     <div class="ovl-grad"></div>
     ${c.is_popular?`<span class="badge ovl-top-badge">POPULAR</span>`:''}
     <div class="ovl-txt cr">
-      <div class="cr-l"><h3>${esc(c.display_name||c.name)}</h3><div class="cr-store">${ic('home',11)} ${esc(c['store_name_'+LANG]||c.store_name_en||'')}</div></div>
+      <div class="cr-l"><h3>${esc(castName(c))}</h3><div class="cr-store">${ic('home',11)} ${esc(storeName(c))}</div></div>
       ${langs?`<div class="cr-r">${langs}</div>`:''}
     </div></div>`;
 }
 function castCard(c){
   return `<div class="card ovl" onclick="go('cast',${c.id})">
-    <div class="ph" style="${imgStyle(c.photo, c.hue)}">${c.photo?'':esc(c.display_name||c.name).charAt(0)}</div>
+    <div class="ph" style="${imgStyle(c.photo, c.hue)}">${c.photo?'':esc(castName(c)).charAt(0)}</div>
     <div class="ovl-grad"></div>
     ${c.is_popular?`<span class="badge ovl-top-badge">POPULAR</span>`:''}
     <div class="ovl-txt">
-      <h3>${esc(c.display_name||c.name)}</h3>
-      <div class="meta"><span>${ic('home',12)} ${esc(c['store_name_'+LANG]||c.store_name_en||'')}</span></div>
+      <h3>${esc(castName(c))}</h3>
+      <div class="meta"><span>${ic('home',12)} ${esc(storeName(c))}</span></div>
     </div>
     <div class="bd">
       <div>${c.english_ok?`<span class="tag g">${t('eng_ok')}</span>`:''}${c.chinese_ok?`<span class="tag g">${t('zh_ok')}</span>`:''}${c.height?`<span class="tag">${c.height} cm</span>`:''}${c.style_type?`<span class="tag">${esc(tv('style_type',c.style_type))}</span>`:''}</div>
@@ -941,7 +1018,11 @@ const REVIEW_COPY = {
  zh:{rating:'评分',choose:'请选择星级',name:'公开昵称（选填）',title:'标题（选填）',body:'点评正文',lang:'点评语言',hint:'简单说说店内氛围或服务即可。',notice:'点评审核后公开。请勿填写个人信息。公开后，读者可以通过外部服务查看机器翻译。',error:'未能提交点评，请检查填写内容后重试。',translate:'查看机器翻译',machine:'机器翻译',original:'查看原文',unavailable:'暂时无法翻译，已显示原文。',empty:'暂无点评。'}
 };
 const REVIEW_BODY_MAX = 1500;
+REVIEW_COPY.ko = KO_COPY.review;
 const reviewCopy = () => REVIEW_COPY[LANG] || REVIEW_COPY.en;
+const reviewReadOnly = () => LANG==='ko'&&KO_PUBLIC;
+const reviewReadOnlyNotice = '한국어 후기 등록은 현재 지원하지 않습니다. 다른 공개 언어를 선택해 주세요.';
+const reviewNotice = () => reviewReadOnly()?'<small style="display:block;margin-top:8px;color:var(--sub)">'+reviewReadOnlyNotice+'</small>':'';
 async function toggleReviewTranslation(btn,id){
   const card=btn.closest('.review'), title=card.querySelector('[data-review-title]'), body=card.querySelector('[data-review-body]');
   const notice=card.querySelector('[data-review-notice]');
@@ -961,12 +1042,18 @@ async function toggleReviewTranslation(btn,id){
   finally{btn.disabled=false;}
 }
 function reviewCard(r){
+  const reviewedKo=LANG==='ko'&&KO_PUBLIC;
+  const reviewField=f=>{
+    if(!reviewedKo)return r[f]||'';
+    if(r._ko_fields?.[f]==='reviewed'&&r[f+'_ko'])return r[f+'_ko'];
+    return r.language==='ko'?r[f]||'':koFallback(r[f]||'');
+  };
   return `<div class="review"><div class="h"><span class="stars">${stars(r.rating)}</span><span class="who">${esc(r.author_name)} · ${esc((r.created_at||'').slice(0,10))}</span></div>
-    <div data-review-title data-original="${esc(r.title)}" style="font-weight:700;margin-top:7px">${esc(r.title)}</div>
-    <div data-review-body data-original="${esc(r.body)}" style="color:#cfc9bb;margin-top:5px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.body)}</div>
-    ${Number.isSafeInteger(r.id)&&r.language!==LANG&&REVIEW_COPY[r.language]&&r.body?`<button type="button" class="btn sm ghost" style="margin-top:9px" onclick="toggleReviewTranslation(this,${r.id})">${esc(reviewCopy().translate)}</button> <small role="status" data-review-notice></small>`:''}
-    ${r.store_name_en?`<div class="meta" style="margin-top:7px">${ic('home',12)} ${esc(r['store_name_'+LANG]||r.store_name_en)}</div>`:''}
-    ${r.reply_body?`<div style="margin-top:10px;background:var(--bg3);border-left:2px solid var(--gold);border-radius:0 8px 8px 0;padding:10px 12px"><div style="font-size:11px;color:var(--gold2);margin-bottom:4px">${r.reply_role==='store'?t('reply_from_store'):r.reply_role==='cast'?t('reply_from_cast'):t('reply_from_site')} · ${esc(r.reply_by||'')}</div><div style="font-size:13px;color:#d9d4c7">${esc(r.reply_body)}</div></div>`:''}</div>`;
+    <div data-review-title data-original="${esc(r.title)}" style="font-weight:700;margin-top:7px">${esc(reviewField('title'))}</div>
+    ${LANG==='ko'&&!KO_PUBLIC&&r.language!=='ko'?'<small>원문 · 번역 준비 중</small>':''}<div data-review-body data-original="${esc(r.body)}" style="color:#cfc9bb;margin-top:5px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(reviewField('body'))}</div>
+    ${!reviewedKo&&Number.isSafeInteger(r.id)&&r.language!==LANG&&REVIEW_COPY[r.language]&&r.body?`<button type="button" class="btn sm ghost" style="margin-top:9px" onclick="toggleReviewTranslation(this,${r.id})">${esc(reviewCopy().translate)}</button> <small role="status" data-review-notice></small>`:''}
+    ${r.store_name_en?`<div class="meta" style="margin-top:7px">${ic('home',12)} ${esc(storeName(r))}</div>`:''}
+    ${r.reply_body?`<div style="margin-top:10px;background:var(--bg3);border-left:2px solid var(--gold);border-radius:0 8px 8px 0;padding:10px 12px"><div style="font-size:11px;color:var(--gold2);margin-bottom:4px">${r.reply_role==='store'?t('reply_from_store'):r.reply_role==='cast'?t('reply_from_cast'):t('reply_from_site')} · ${esc(r.reply_by||'')}</div><div style="font-size:13px;color:#d9d4c7">${esc(LANG==='ko'?koFallback(r.reply_body):r.reply_body)}</div></div>`:''}</div>`;
 }
 // One-day editorial listing based on the venue-supplied notice; never writes to the event database.
 const RIO_SURVEY_ID = -911;
@@ -998,6 +1085,7 @@ const EVENT_TEXT = {
   en:{anniversary:'Anniversary',birthday:'Cast Birthday',seasonal:'Seasonal Event',other:'Event',empty:'No events listed for tonight.',noBirthdays:'No upcoming cast birthdays are listed.'},
   zh:{anniversary:'周年庆',birthday:'公关生日',seasonal:'季节活动',other:'活动',empty:'今晚暂无已公布的活动。',noBirthdays:'暂无已公布的公关生日活动。'}
 };
+EVENT_TEXT.ko=KO_COPY.events;
 const eventWords = () => EVENT_TEXT[LANG] || EVENT_TEXT.en;
 const eventLabel = e => Object.hasOwn(eventWords(),e.category) ? eventWords()[e.category] : eventWords().other;
 const eventLocal = (e,field) => L(e,field) || e[field+'_zh'] || '';
@@ -1021,7 +1109,7 @@ function eventCard(e){
     <span class="badge ovl-top-badge">${eventLabel(e)}</span>
     <div class="ovl-txt">
       <h3>${esc(eventLocal(e,'title'))}</h3>
-      <div class="meta"><span>${ic('home',12)} ${esc(e['store_name_'+LANG]||e.store_name_en||e.store_name_ja)}</span><span>${ic('calendar',12)} ${esc(eventSchedule(e))}</span></div>
+      <div class="meta"><span>${ic('home',12)} ${esc(storeName(e))}</span><span>${ic('calendar',12)} ${esc(eventSchedule(e))}</span></div>
     </div></div>`;
 }
 /* ================= pages ================= */
@@ -1030,17 +1118,18 @@ const SCENE_VENUES = [
   {id:14, photo:'https://res.cloudinary.com/srz6mwk3/image/upload/v1791260617/nwoqi2dndyctmnjwjq8z.jpg', source:'https://unjour-tokyo.jp/lp', facts:{
     ja:'VIP個室14室。全室カラオケ付き。',
     en:'14 private VIP rooms, each with karaoke.',
-    zh:'14间VIP包间，每间均配备卡拉OK。'}},
+    zh:'14间VIP包间，每间均配备卡拉OK。',ko:'VIP 프라이빗 룸 14개. 모든 룸에 노래방 시설 구비.'}},
   {id:9, photo:'https://res.cloudinary.com/srz6mwk3/image/upload/v1790222190/mkktthhfzstfzqwrfp0w.jpg', source:'https://roppongi.clubrio.jp/photo/', facts:{
     ja:'個室に加え、離れのVIPルームも。',
     en:'Private rooms and a separate Hanare VIP space.',
-    zh:'设有包间，另有独立的 Hanare VIP 包间。'}}
+    zh:'设有包间，另有独立的 Hanare VIP 包间。',ko:'프라이빗 룸 외에 별도로 분리된 Hanare VIP룸도 마련되어 있습니다.'}}
 ];
 const SCENE_COPY = {
   ja:{title:'シーンで選ぶ',room:'個室で過ごす',intro:'大切な方とのひとときに。六本木で個室のあるお店を選びました。',note:'個室の定員・空き状況・料金はTNGにご相談ください。TNGが店舗に確認し、予約を調整します。',image:'店内写真',details:'店舗詳細',gallery:'公式の個室写真',compare:'六本木のVIP個室を比較する'},
   en:{title:'Choose by Occasion',room:'An Evening in a Private Room',intro:'Explore Roppongi venues with private rooms for an evening with your guests.',note:'Ask TNG about room capacity, availability and fees. We’ll check with the venue and help arrange your booking.',image:'Venue interior',details:'Venue Details',gallery:'Official Room Photos',compare:'Compare Roppongi VIP Private Rooms'},
   zh:{title:'按场景挑选',room:'在私密包间度过一晚',intro:'与重要宾客共享夜晚，看看六本木设有包间的店铺。',note:'请向 TNG 咨询包间人数上限、空位及费用。我们会向店铺确认并协助安排预订。',image:'店内实景',details:'店铺详情',gallery:'官方包间照片',compare:'对比六本木 VIP 包厢'}
 };
+SCENE_COPY.ko=KO_COPY.scene;
 const SCENE_TABS = ['rooms','celebrations','birthdays'];
 let sceneTab = SCENE_TABS[0];
 const SCENE_TAB_COPY = {
@@ -1048,6 +1137,7 @@ const SCENE_TAB_COPY = {
   en:{tabs:['Private Rooms','Celebrations','Cast Birthdays'],intro:['','Venue offerings for guest birthdays and anniversaries.','Birthday events hosted by venues for their cast.'],pending:'Coming soon',noRooms:'No private room listings yet.'},
   zh:{tabs:['包间','庆祝','公关生日'],intro:['','为客人生日或纪念日准备的店内庆祝安排。','店铺举办的公关生日活动。'],pending:'即将上线',noRooms:'暂无包间信息。'}
 };
+SCENE_TAB_COPY.ko=KO_COPY.sceneTabs;
 function selectSceneTab(key, focus = false){
   const feature = document.getElementById('scene-title')?.closest('.scene-feature');
   if (!feature || !SCENE_TABS.includes(key)) return;
@@ -1084,7 +1174,7 @@ function homePrivateRooms(stores, birthdays = []){
       <figure><img src="${esc(v.photo)}" alt="" loading="lazy"><figcaption>${ui.image}</figcaption></figure>
       <div class="scene-copy"><h4>${brand}</h4><p class="scene-fact">${v.facts[LANG] || v.facts.en}</p>
       <div class="scene-links">
-        <a href="?store=${v.id}" onclick="if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();go('store',${v.id});}">${ui.details}</a>
+        <a href="?store=${v.id}${LANG==='ko'?'&amp;lang=ko':''}" onclick="if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();go('store',${v.id});}">${ui.details}</a>
         <a href="${esc(v.source)}" target="_blank" rel="noopener noreferrer">${ui.gallery} ↗</a>
       </div></div></article>`;
   }).filter(Boolean);
@@ -1108,11 +1198,11 @@ function homePrivateRooms(stores, birthdays = []){
 const TONIGHT_NAV = {
   ja:{prev:'前のイベント',next:'次のイベント'},
   en:{prev:'Previous event',next:'Next event'},
-  zh:{prev:'上一个活动',next:'下一个活动'}
+  zh:{prev:'上一个活动',next:'下一个活动'},ko:{prev:'이전 이벤트',next:'다음 이벤트'}
 };
 function tonightHomeCard(e){
   const id=Number(e.id);
-  const venue=e['store_name_'+LANG]||e.store_name_en||e.store_name_ja;
+  const venue=storeName(e);
   return `<article class="card scene-card tonight-card" role="link" tabindex="0" onclick="go('event',${id})" onkeydown="if(event.key==='Enter'){event.preventDefault();this.click();}">
     <figure style="background:${grad(Number(e.hue)||45)}">${eventImage(e.image) || ic('calendar',37)}</figure>
     <div class="scene-copy">
@@ -1155,17 +1245,18 @@ const TNG_GUIDE_COVERS = {
   'best-clubs-roppongi': 'roppongi-vip-lounge.webp',
   'how-to-enjoy-japanese-clubs': 'japanese-club-first-visit.webp'
 };
-const TNG_GUIDE_IMAGE_LABEL = {ja:'イメージ画像',en:'Illustrative image',zh:'示意图'};
+for(const [slug,korean] of Object.entries(KO_COPY.guides))if(TNG_GUIDES[slug])TNG_GUIDES[slug].ko=korean;
+const TNG_GUIDE_IMAGE_LABEL = {ja:'イメージ画像',en:'Illustrative image',zh:'示意图',ko:'참고 이미지'};
 function guideCard(b) {
-  const l = ['ja','en','zh'].includes(LANG) ? LANG : 'en';
+  const l = availableLang(LANG) ? LANG : 'en';
   const isGuide=Object.prototype.hasOwnProperty.call(TNG_GUIDES,b.slug);
   const g=isGuide?TNG_GUIDES[b.slug][l]:null;
   const cover=g?TNG_GUIDE_COVERS[b.slug]:null;
   const visual=cover
     ? `<div class="guide-cover"><img src="/assets/guide-covers/${cover}" alt="" width="720" height="480" loading="lazy" decoding="async"><span>${TNG_GUIDE_IMAGE_LABEL[l]}</span></div>`
     : `<div class="ph" style="height:118px;background:${grad(b.hue)}">${ic('book',32)}</div>`;
-  const art=`${visual}<div class="bd"><span class="tag g">${esc(g?.[0]||b.category||'')}</span><h3 style="margin-top:7px">${esc(g?.[1]||L(b,'title'))}</h3><div class="meta">${esc(g?.[2]||b.seo_description||'')}</div></div>`;
-  if(g)return `<a class="card" style="display:block;text-decoration:none;color:inherit" href="https://tngtokyo.jp/guides/${l}/${b.slug}.html">${art}</a>`;
+  const art=`${visual}<div class="bd"><span class="tag g">${esc(g?.[0]||b.category||'')}</span><h3 style="margin-top:7px">${esc(g?.[1]||L(b,'title'))}</h3><div class="meta">${esc(g?.[2]||(LANG==='ko'?koFallback(b.seo_description):b.seo_description)||'')}</div></div>`;
+  if(g)return `<a class="card" style="display:block;text-decoration:none;color:inherit" href="${l==='ko'?'':'https://tngtokyo.jp'}/guides/${l}/${b.slug}.html">${art}</a>`;
   return `<button type="button" class="card" style="padding:0;text-align:inherit;color:inherit" data-blog="${esc(b.slug)}" onclick="go('blog',this.dataset.blog)">${art}</button>`;
 }
 async function pageHome(){
@@ -1189,7 +1280,7 @@ async function pageHome(){
   ${homePrivateRooms(stores,Array.isArray(birthdays)?birthdays:[])}
   <section class="sec" id="latest-reviews"><h2><em>◆</em>${t('latest_rev')}</h2><div style="display:flex;align-items:baseline;gap:12px;margin-top:10px"><span class="big-rating">${summary.avg}</span><span class="stars" style="font-size:20px">${stars(summary.avg)}</span><span style="color:var(--sub)">(${summary.cnt})</span></div>
     <div style="margin-top:12px">${reviews.slice(0,3).map(reviewCard).join('')||`<div class="empty">${esc(reviewCopy().empty)}</div>`}
-    <div style="margin-top:16px"><button type="button" class="btn ghost" onclick="reviewPicker()">${ic('pen',14)} ${t('write_review')}</button></div></section>
+    <div style="margin-top:16px"><button type="button" class="btn ghost" ${reviewReadOnly()?'disabled title="'+reviewReadOnlyNotice+'"':''} onclick="reviewPicker()">${ic('pen',14)} ${t('write_review')}</button>${reviewNotice()}</div></section>
   <section class="sec"><h2><em>◆</em>${t('guide')}</h2><div class="grid">${blogs.slice(0,3).map(guideCard).join('')}</div></section>
   <section class="sec" style="text-align:center;padding:34px 0"><h2 style="font-size:27px">${t('find_perfect')}</h2><button type="button" class="btn" style="margin-top:16px;padding:15px 44px" onclick="go('stores')">${t('find_club')}</button></section>
   </div>`;
@@ -1295,7 +1386,7 @@ const STORE_ADDRESS_TR = new Map(Object.entries({
 function localizedAddress(raw){
   if (!raw) return '—';
   const tr = STORE_ADDRESS_TR.get(addressKey(raw));
-  return LANG === 'en' ? (tr?.[0] || raw) : LANG === 'zh' ? (tr?.[1] || raw) : raw;
+  return LANG === 'en' ? (tr?.[0] || raw) : LANG === 'zh' ? (tr?.[1] || raw) : LANG==='ko'?koFallback(raw):raw;
 }
 
 function mapBlock(s){
@@ -1338,7 +1429,7 @@ function storeInteriorPhotos(s){
 const INSOU_YOUTUBE_VENUES = new Set([6, 10, 12, 13, 15]); // XEE, BISSER, 美人茶屋, ZOO, 美ノ間
 function insouYouTubeLink(storeId) {
   if (!INSOU_YOUTUBE_VENUES.has(Number(storeId))) return '';
-  const label = ({ja:'INSOU公式YouTube',en:'INSOU Official YouTube',zh:'INSOU 官方 YouTube'})[LANG] || 'INSOU Official YouTube';
+  const label = ({ja:'INSOU公式YouTube',en:'INSOU Official YouTube',zh:'INSOU 官方 YouTube',ko:'INSOU 공식 YouTube'})[LANG] || 'INSOU Official YouTube';
   return `<a class="btn sm ghost" href="https://www.youtube.com/@funsvisions" target="_blank" rel="noopener" title="となりのキャバ嬢 ~ファンクラチャンネル~">${ic('youtube',13)} ${label}</a>`;
 }
 function unjourSocialLinks(storeId) {
@@ -1348,13 +1439,13 @@ function unjourSocialLinks(storeId) {
     ['YouTube', 'https://www.youtube.com/@ClubUNJOURTOKYO', 'youtube'],
   ];
   return urls.map(([name,url,icon]) => {
-    const label = LANG === 'ja' ? '公式' + name : LANG === 'zh' ? '官方 ' + name : 'Official ' + name;
+    const label = LANG === 'ja' ? '公式' + name : LANG === 'zh' ? '官方 ' + name : LANG==='ko'?'공식 '+name:'Official '+name;
     return `<a class="btn sm ghost" href="${url}" target="_blank" rel="noopener noreferrer">${ic(icon,13)} ${label}</a>`;
   }).join('');
 }
 function storeTikTokLink(url) {
   if (!url) return '';
-  const label = ({ja:'公式TikTok',en:'Official TikTok',zh:'官方 TikTok'})[LANG] || 'Official TikTok';
+  const label = ({ja:'公式TikTok',en:'Official TikTok',zh:'官方 TikTok',ko:'공식 TikTok'})[LANG] || 'Official TikTok';
   return `<a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${bic('tiktok',13)} ${label}</a>`;
 }
 async function pageStore(id){
@@ -1395,15 +1486,15 @@ async function pageStore(id){
   <div class="panel" id="p-girls" style="display:none"><div class="list-grid">${s.casts.map(castCardRail).join('')||`<div class="empty">—</div>`}</div></div>
   <div class="panel" id="p-reviews" style="display:none">
     <div style="display:flex;align-items:baseline;gap:10px"><span class="big-rating">${s.rating_avg||'—'}</span><span class="stars" style="font-size:18px">${stars(s.rating_avg)}</span></div>
-    <button type="button" class="btn sm ghost" style="margin-top:12px" onclick="reviewModal(${s.id},null,'${esc(L(s,'name')).replace(/'/g,'')}')">${ic('pen',13)} ${t('write_review')}</button>
+    <button type="button" class="btn sm ghost" style="margin-top:12px" ${reviewReadOnly()?'disabled title="'+reviewReadOnlyNotice+'"':''} onclick="reviewModal(${s.id},null,'${esc(L(s,'name')).replace(/'/g,'')}')">${ic('pen',13)} ${t('write_review')}</button>${reviewNotice()}
     ${s.reviews.map(reviewCard).join('')||`<div class="empty">—</div>`}</div>
   <div class="panel" id="p-events" style="display:none"><div class="grid">${withRioSurvey(s.events,s.id).map(eventCard).join('')||`<div class="empty">—</div>`}</div></div>
   <div class="panel" id="p-access" style="display:none"><p style="margin-bottom:4px">${esc(localizedAddress(s.address))}</p>${mapBlock(s)}</div>
   </div>
   <div class="fixed-cta cta-store" data-cta="1">
     <button type="button" class="btn ghost ${isFavS?'fav-on':''}" onclick="fav('store',${s.id},this)">${ic('heart',15)}</button>
-    ${conciergeLink('store',L(s,'name'))}
-    <button type="button" class="btn" aria-controls="p-girls" onclick="openStoreCastList()">${({ja:'キャスト一覧',en:'View Cast',zh:'查看公关'})[LANG]||'View Cast'}</button>
+    ${conciergeLink('store',quoteName(s),false,'',s.id)}
+    <button type="button" class="btn" aria-controls="p-girls" onclick="openStoreCastList()">${({ja:'キャスト一覧',en:'View Cast',zh:'查看公关',ko:'캐스트 전체 보기'})[LANG]||'View Cast'}</button>
   </div>`;
 }
 function openStoreCastList(){
@@ -1430,10 +1521,10 @@ async function pageCast(id){
   if (c.error) return `<div class="wrap">${backBtn()}<div class="empty">—</div></div>`;
   const photos = photoArr(c.photos, c.photo);
   const isFavC = !!(ME && (ME.favorites||[]).some(f => f.target_type==='cast' && f.target_id===c.id));
-  const hero = carousel(photos.length ? photos.map(u => ({ url: u, label: (c.display_name||c.name).charAt(0) })) : [{ url: null, label: (c.display_name||c.name).charAt(0) }], c.hue);
+  const hero = carousel(photos.length ? photos.map(u => ({ url: u, label: castName(c).charAt(0) })) : [{ url: null, label: castName(c).charAt(0) }], c.hue);
   return `<div class="wrap" style="max-width:820px">${backBtn()}
-  <div style="margin-top:14px;text-align:center"><h1 style="font-family:var(--serif);font-size:30px;font-weight:600">${esc(c.display_name||c.name)}</h1>
-  <div class="meta" style="justify-content:center"><a style="color:var(--gold);display:inline-flex;align-items:center;gap:5px" href="javascript:go('store',${c.store_id})">${ic('home',13)} ${esc(c['store_name_'+LANG]||c.store_name_en)}</a>
+  <div style="margin-top:14px;text-align:center"><h1 style="font-family:var(--serif);font-size:30px;font-weight:600">${esc(castName(c))}</h1>
+  <div class="meta" style="justify-content:center"><a style="color:var(--gold);display:inline-flex;align-items:center;gap:5px" href="javascript:go('store',${c.store_id})">${ic('home',13)} ${esc(storeName(c))}</a>
   ${c.review_count?`<span class="stars">${stars(c.rating_avg)} ${c.rating_avg} (${c.review_count})</span>`:''}</div></div>
   ${hero}
   <div style="margin-top:12px;text-align:center">${c.english_ok?`<span class="tag g">${t('eng_ok')}</span>`:''}${c.chinese_ok?`<span class="tag g">${t('zh_ok')}</span>`:''}${(c.languages||'').split(',').filter(Boolean).map(l=>`<span class="tag notranslate" translate="no">${l.toUpperCase()}</span>`).join('')}</div>
@@ -1450,21 +1541,21 @@ async function pageCast(id){
       ${c.face?`<dt>${t('f_face')}</dt><dd>${esc(tv('face',c.face))}</dd>`:''}
       ${c.body_style?`<dt>${t('f_body')}</dt><dd>${esc(tv('body_style',c.body_style))}</dd>`:''}
       ${c.hair?`<dt>${t('f_hair')}</dt><dd>${esc(tv('hair',c.hair))}</dd>`:''}
-      <dt>${t('hobbies')}</dt><dd>${esc(translateDetail(c.hobbies,'hobbies'))}</dd>${(c.birth_month>=1&&c.birth_month<=12)?`<dt>${t('birth_month')}</dt><dd>${c.birth_month}${LANG==='ja'?'月':LANG==='zh'?'月':''}</dd>`:''}
+      <dt>${t('hobbies')}</dt><dd>${esc(translateDetail(c.hobbies,'hobbies'))}</dd>${(c.birth_month>=1&&c.birth_month<=12)?`<dt>${t('birth_month')}</dt><dd>${c.birth_month}${LANG==='ja'?'月':LANG==='zh'?'月':LANG==='ko'?'월':''}</dd>`:''}
     </dl>
     <div class="sns-row">
       ${c.sns_instagram?`<a class="btn sm ghost notranslate" href="${esc(c.sns_instagram)}" target="_blank" rel="noopener" translate="no">${ic('instagram',13)} Instagram</a>`:''}
       ${c.sns_youtube?`<a class="btn sm ghost notranslate" href="${esc(c.sns_youtube)}" target="_blank" rel="noopener noreferrer" translate="no">${ic('youtube',13)} YouTube</a>`:''}
       ${c.sns_tiktok?`<a class="btn sm ghost notranslate" href="${esc(c.sns_tiktok)}" target="_blank" rel="noopener" translate="no">${bic('tiktok',13)} TikTok</a>`:''}
       ${c.sns_x?`<a class="btn sm ghost notranslate" href="${esc(c.sns_x)}" target="_blank" rel="noopener" translate="no">${bic('x',13)} X</a>`:''}
-      <button type="button" class="btn sm ghost" onclick="reviewModal(${c.store_id},${c.id},'${esc(c.display_name||c.name).replace(/'/g,'')}')">${ic('pen',13)} ${t('write_review_cast')}</button>
+      <button type="button" class="btn sm ghost" ${reviewReadOnly()?'disabled title="'+reviewReadOnlyNotice+'"':''} onclick="reviewModal(${c.store_id},${c.id},'${esc(castName(c)).replace(/'/g,'')}')">${ic('pen',13)}  ${t('write_review_cast')}</button>${reviewNotice()}
     </div>
   </div>
   ${c.reviews && c.reviews.length ? `<section class="sec"><h2><em>◆</em>${t('rv_cast')} (${c.reviews.length})</h2>${c.reviews.map(reviewCard).join('')}</section>` : ''}
   ${c.others && c.others.length ? `<section class="sec"><h2><em>◆</em>${t('other_cast')}</h2><div class="list-grid">${c.others.map(castCardRail).join('')}</div></section>` : ''}
   </div>
   <div class="fixed-cta" data-cta="1"><button type="button" class="btn ghost ${isFavC?'fav-on':''}" onclick="fav('cast',${c.id},this)">${ic('heart',15)}</button>
-  ${conciergeLink('cast',[c['store_name_'+LANG]||c.store_name_en||c.store_name_ja||c.store_name_zh,c.display_name||c.name].filter(Boolean).join(' '))}
+  ${conciergeLink('cast',[originalStoreName(c),c.display_name||c.name].filter(Boolean).join(' '),false,'',c.store_id,c.id)}
   <button type="button" class="btn ghost" onclick="go('store',${c.store_id})">${t('visit_club')}</button></div>`;
 }
 /* ---- キャスト検索 (詳細フィルター) ---- */
@@ -1479,9 +1570,10 @@ const CAST_TR = {
   hair:{en:{'ショート':'Short','ミディアム':'Medium','ロング':'Long'},zh:{'ショート':'短发','ミディアム':'中长发','ロング':'长发'}},
   langs:{en:{'日本語':'Japanese','英語':'English','中国語':'Chinese'},zh:{'日本語':'日语','英語':'英语','中国語':'中文'}}
 };
+for(const [key,labels] of Object.entries(KO_COPY.castFilters))if(CAST_TR[key])CAST_TR[key].ko=labels;
 const tv = (key, v) => {
   const labels = CAST_TR[key]?.[LANG];
-  return labels && Object.hasOwn(labels, v) ? labels[v] : v;
+  return labels && Object.hasOwn(labels, v) ? labels[v] : LANG==='ko'&&/[ぁ-ゖァ-ヺ一-龯]/u.test(v||'')?koFallback(v):v;
 };
 const CAST_OPTS = {
   bust: ['B','C','D','E','F','G','H以上'],
@@ -1564,18 +1656,18 @@ async function pageEvent(id){
   return `<div class="detail-hero event-hero" style="background:${grad(Number(e.hue)||45)}">${eventImage(e.image)}<div><p class="tag g">${eventLabel(e)}</p><h1>${esc(eventLocal(e,'title'))}</h1></div></div>
   <div class="wrap">${backBtn()}<section class="sec" style="margin-top:14px">
   <dl class="kv">
-    <dt>${t('ev_venue')}</dt><dd><a style="color:var(--gold)" href="javascript:go('store',${e.store_id})">${esc(e['store_name_'+LANG]||e.store_name_en)} →</a></dd>
+    <dt>${t('ev_venue')}</dt><dd><a style="color:var(--gold)" href="javascript:go('store',${e.store_id})">${esc(storeName(e))} →</a></dd>
     <dt>${t('ev_date')}</dt><dd>${esc(eventSchedule(e))}</dd>
     ${e.budget_min?`<dt>${t('ev_fee')}</dt><dd>¥${(e.budget_min||0).toLocaleString()}〜¥${(e.budget_max||0).toLocaleString()}</dd>`:''}
   </dl>
   <h2 style="margin-top:22px"><em>◆</em>${t('ev_about')}</h2>
   <div class="panel" style="white-space:pre-wrap">${esc(eventLocal(e,'desc'))}</div>
   <div class="row" style="max-width:420px"><button type="button" class="btn" onclick="go('store',${e.store_id})">${t('visit_club')}</button>
-  ${conciergeLink('store',e['store_name_'+LANG]||e.store_name_en||e.store_name_ja,false,'ghost')}</div>
+  ${conciergeLink('store',originalStoreName(e),false,'ghost',e.store_id)}</div>
   </section></div>`;
 }
 async function pageReviews(){ const rs = await API('/api/reviews'); const s = await API('/api/reviews/summary'); return `<div class="wrap">${backBtn()}<section class="sec"><h2><em>◆</em>${t('reviews')}</h2><div style="display:flex;align-items:baseline;gap:12px;margin-top:10px"><span class="big-rating">${s.avg}</span><span class="stars" style="font-size:20px">${stars(s.avg)}</span><span style="color:var(--sub)">(${s.cnt})</span></div>
-  <div style="margin-top:12px"><button type="button" class="btn sm ghost" onclick="reviewPicker()">${ic('pen',13)} ${t('write_review')}</button></div>
+  <div style="margin-top:12px"><button type="button" class="btn sm ghost" ${reviewReadOnly()?'disabled title="'+reviewReadOnlyNotice+'"':''} onclick="reviewPicker()">${ic('pen',13)} ${t('write_review')}</button></div>
   <div style="margin-top:14px">${rs.map(reviewCard).join('')||`<div class="empty">—</div>`}</div></section></div>`; }
 async function pageBlogs(){ const bs = await API('/api/blogs'); return `<div class="wrap">${backBtn()}<section class="sec"><h2><em>◆</em>${t('blog')}</h2><div class="grid">${bs.map(guideCard).join('')}</div></section></div>`; }
 async function pageBlog(slug){
@@ -1598,7 +1690,7 @@ async function pageMypage(){
   <h2 style="margin-top:28px"><em>◆</em>${t('fav_casts')}</h2><div class="grid">${favC.map(castCard).join('')||`<div class="empty">—</div>`}</div>
   <h2 style="margin-top:28px"><em>◆</em>${t('messages')}</h2>
   ${u.messages.map(m=>`<div class="msg-bubble"><div style="font-size:11px;color:var(--sub)">${m.direction==='user_to_store'?'→':'←'} ${esc((m.created_at||'').slice(0,16))}</div>
-    <div>${esc(m['body_'+LANG]||m.body)}</div><div class="tr">${t('original')}: ${esc(m.body)}</div></div>`).join('')||`<div class="empty">—</div>`}
+    <div>${esc(LANG==='ko'?koFallback(m.body):m['body_'+LANG]||m.body)}</div><div class="tr">${t('original')}: ${esc(m.body)}</div></div>`).join('')||`<div class="empty">—</div>`}
   </section></div>`;
 }
 
@@ -1615,16 +1707,19 @@ function fav(type, id, btn){
     }
   });
 }
-function conciergeLink(target,name,booking=false,style=''){
-  const labels={ja:['TNGに相談する','予約を相談'],en:['Contact TNG','Booking inquiry'],zh:['咨询 TNG','咨询预订']};
+function conciergeLink(target,name,booking=false,style='',storeId=null,castId=null){
+  const labels={ja:['TNGに相談する','予約を相談'],en:['Contact TNG','Booking inquiry'],zh:['咨询 TNG','咨询预订'],ko:['TNG에 문의하기','예약 상담']};
   const q=new URLSearchParams({lang:LANG,target});
   if(name) q.set('name',String(name).slice(0,160));
   if(booking) q.set('booking','1');
+  if(Number.isSafeInteger(Number(storeId))&&Number(storeId)>0)q.set('store_id',String(storeId));
+  if(Number.isSafeInteger(Number(castId))&&Number(castId)>0)q.set('cast_id',String(castId));
   const title=(labels[LANG]||labels.en)[booking?1:0];
   return `<a class="btn ${style}" onclick="event.stopPropagation()" href="/contact.html?${esc(q.toString())}">${booking?'':ic('message',14)+' '}${title}</a>`;
 }
 /* 口コミ: 店舗選択ピッカー → 投稿モーダル (店舗/キャスト両対応) */
 async function reviewPicker(){
+  if(reviewReadOnly())return toast(reviewReadOnlyNotice);
   const stores = await API('/api/stores');
   modal(`<h3>${ic('pen',16)} ${t('write_review')}</h3>
     <div class="field"><label>${t('select_store')}</label>
@@ -1632,6 +1727,7 @@ async function reviewPicker(){
     <button type="button" class="btn" style="width:100%" onclick="reviewModal(+document.getElementById('rp-s').value,null,document.getElementById('rp-s').selectedOptions[0].textContent)">${t('write_review')} →</button>`);
 }
 function reviewModal(storeId, castId, targetName){
+  if(reviewReadOnly())return toast(reviewReadOnlyNotice);
   document.querySelectorAll('.modal').forEach(m => m.remove());
   const c=reviewCopy();
   modal(`<h3>${ic('pen',16)} ${castId ? t('rv_cast') : t('rv_store')}</h3>
@@ -1639,7 +1735,7 @@ function reviewModal(storeId, castId, targetName){
     <div class="field"><label for="rv-r">${esc(c.rating)}</label><select id="rv-r" onchange="rvCount()"><option value="">${esc(c.choose)}</option>${[5,4,3,2,1].map(n=>`<option value="${n}">${'★'.repeat(n)} (${n})</option>`).join('')}</select></div>
     <div class="field"><label for="rv-n">${esc(c.name)}</label><input id="rv-n" maxlength="60"></div>
     <div class="field"><label for="rv-t">${esc(c.title)}</label><input id="rv-t" maxlength="120"></div>
-    <div class="field"><label for="rv-lang">${esc(c.lang)}</label><select id="rv-lang">${Object.entries({ja:'日本語',en:'English',zh:'中文'}).map(([v,n])=>`<option value="${v}" ${v===LANG?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="field"><label for="rv-lang">${esc(c.lang)}</label><select id="rv-lang">${Object.entries({ja:'日本語',en:'English',zh:'中文',...(KO_ENABLED&&!KO_PUBLIC?{ko:'한국어'}:{})}).map(([v,n])=>`<option value="${v}" ${v===LANG?'selected':''}>${n}</option>`).join('')}</select></div>
     <div class="field"><label for="rv-b">${esc(c.body)}</label><textarea id="rv-b" rows="3" maxlength="${REVIEW_BODY_MAX}" placeholder="${esc(c.hint)}" oninput="rvCount()"></textarea>
     <div id="rv-c" style="font-size:11px;color:var(--sub);text-align:right;margin-top:4px">0 / ${REVIEW_BODY_MAX}</div></div>
     <p style="font-size:12px;color:var(--sub);margin:0 0 12px">${esc(c.notice)}</p>
@@ -1655,6 +1751,7 @@ function rvCount(){
   document.getElementById('rv-err').hidden=true;
 }
 async function submitReview(storeId,castId,btn){
+  if(reviewReadOnly()||(KO_PUBLIC&&document.getElementById('rv-lang')?.value==='ko'))return toast(reviewReadOnlyNotice);
   if(btn.disabled)return;
   const field=id=>document.getElementById('rv-'+id).value;
   const payload={store_id:storeId,cast_id:castId,rating:Number(field('r')),author_name:field('n'),title:field('t'),body:field('b').trim(),language:field('lang')};
@@ -1671,17 +1768,22 @@ async function submitReview(storeId,castId,btn){
 function pwToggle(id, btn){ const el = document.getElementById(id); const show = el.type === 'password'; el.type = show ? 'text' : 'password'; btn.innerHTML = ic(show ? 'eyeOff' : 'eye', 17); }
 function loginModal(){
   const m=modal(`<h3>${t('login')} / ${t('register')}</h3>
-  <div class="field"><label>Name (${t('register')})</label><input id="au-n"></div>
-  <div class="field"><label>Email</label><input id="au-e" type="email"></div>
-  <div class="field"><label>Password</label><div class="pw"><input id="au-p" type="password"><button type="button" class="eye" onclick="pwToggle('au-p',this)">${ic('eye',17)}</button></div></div>
+  <div class="field"><label>${LANG==='ko'?'이름':'Name'} (${t('register')})</label><input id="au-n"></div>
+  <div class="field"><label>${LANG==='ko'?'이메일':'Email'}</label><input id="au-e" type="email"></div>
+  <div class="field"><label>${LANG==='ko'?'비밀번호':'Password'}</label><div class="pw"><input id="au-p" type="password"><button type="button" class="eye" onclick="pwToggle('au-p',this)">${ic('eye',17)}</button></div></div>
   <div class="row"><button type="button" class="btn" onclick="authDo('login')">${t('login')}</button><button type="button" class="btn ghost" data-legal-register disabled onclick="authDo('register')">${t('register')}</button></div><div data-legal-registration></div>`);
+  if(LANG==='ko'){
+    m.querySelector('[data-legal-registration]').textContent=TNGLegal.registrationError('ko');
+    return;
+  }
   TNGLegal.populateRegister(m,LANG);
 }
 async function authDo(mode){
+  if(mode==='register'&&LANG==='ko')return toast(TNGLegal.registrationError('ko'));
   const body = { email: document.getElementById('au-e').value, password: document.getElementById('au-p').value, name: document.getElementById('au-n').value, language: LANG };
   if(mode==='register')Object.assign(body,TNGLegal.agreementPayload(document.querySelector('#au-e')?.closest('.modal')));
   const r = await API('/api/auth/' + mode, { method:'POST', body: JSON.stringify(body) });
-  if (r.error) return toast(r.error==='legal_consent_required_or_changed'?TNGLegal.registrationError(LANG):r.error);
+  if (r.error) return toast(r.error==='legal_consent_required_or_changed'?TNGLegal.registrationError(LANG):LANG==='ko'?'로그인 또는 회원가입에 실패했습니다. 입력 내용을 확인해 주세요.':r.error);
   TOKEN = r.token; localStorage.setItem('tng_token', TOKEN); ME = r.user;
   document.querySelector('.modal') && document.querySelector('.modal').remove();
   toast(ME.name || ME.email);
@@ -1691,6 +1793,7 @@ async function authDo(mode){
 /* ================= router ================= */
 async function render(){
   window.TNGAnalytics?.begin(PAGE);
+  document.getElementById('footer-description').textContent=LANG==='ko'?'도쿄의 매장과 나이트라이프를 찾아보세요.':'Discover the best clubs & nightlife experiences in Tokyo.';
   document.body.classList.toggle('has-cta', PAGE.name === 'store' || PAGE.name === 'cast');
   markLang();
   const homeJump = document.getElementById('home-jump');
@@ -1722,13 +1825,13 @@ async function render(){
   window.TNGAnalytics?.view(p,language,validDetail);
 }
 function setSiteName(){
-  const n = LANG === 'ja' ? (SETTINGS.site_name_ja || SETTINGS.site_name) : LANG === 'zh' ? (SETTINGS.site_name_zh || SETTINGS.site_name) : SETTINGS.site_name;
+  const n = LANG === 'ja' ? (SETTINGS.site_name_ja || SETTINGS.site_name) : LANG === 'zh' ? (SETTINGS.site_name_zh || SETTINGS.site_name) : LANG==='ko'?(SETTINGS.site_name_ko||'도쿄 나이트라이프 가이드'):SETTINGS.site_name;
   if (n) { document.getElementById('sitename').textContent = n; document.getElementById('f_sitename').textContent = n; }
 }
 (async () => {
   const qs = new URLSearchParams(location.search);
   const requestedGuideLanguage = qs.get('lang');
-  if (['ja','en','zh'].includes(requestedGuideLanguage)) LANG = requestedGuideLanguage;
+
   const resetLink = qs.has('reset');
   if (resetLink) {
     qs.delete('reset');
@@ -1742,6 +1845,11 @@ function setSiteName(){
   else if (qBlog && /^[a-z0-9][a-z0-9-]{0,159}$/.test(qBlog)) PAGE = { name:'blog', arg:qBlog };
   HIST[0] = PAGE;
   SETTINGS = await API('/api/settings');
+  KO_PUBLIC = SETTINGS.ko_public === true;
+  KO_ENABLED = (KO_PUBLIC || SETTINGS.ko_preview === true) && !!window.TNG_KO_COPY;
+  const requested = requestedGuideLanguage || savedLang();
+  if (availableLang(requested)) LANG=requested;
+  else if(!availableLang(LANG)) LANG='en';
   document.documentElement.lang = LANG;
   setSiteName();
   render();
@@ -1749,7 +1857,8 @@ function setSiteName(){
     const notice = {
       ja: ['リンクは現在ご利用いただけません', 'セキュリティ対策のため、パスワード再設定と招待リンクを一時停止しています。'],
       en: ['This link is unavailable', 'Password resets and invitation links are temporarily paused for security.'],
-      zh: ['此链接暂不可用', '出于安全考虑，密码重置和邀请链接已暂停。']
+      zh: ['此链接暂不可用', '出于安全考虑，密码重置和邀请链接已暂停。'],
+      ko:['현재 이용할 수 없는 링크입니다.','보안을 위해 비밀번호 재설정과 초대 링크를 일시 중단했습니다.']
     }[LANG];
     modal(`<h3>${esc(notice[0])}</h3><p>${esc(notice[1])}</p>`);
   }
