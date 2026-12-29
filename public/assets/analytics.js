@@ -56,6 +56,7 @@
     for(const [k,v] of qs){
       if(seen.has(k))return false;seen.add(k);
       if(k==='lang'&&localeApproved(v))continue;
+      if((path==='/'||path==='/index.html')&&k==='page'&&v==='stores'&&!['store','cast','event','blog'].some(x=>qs.has(x)))continue;
       if((path==='/'||path==='/index.html')&&['store','cast','event'].includes(k)&&intId(v))continue;
       if((path==='/'||path==='/index.html')&&k==='blog'&&/^[a-z0-9][a-z0-9-]{0,99}$/.test(v))continue;
       if(path==='/contact.html'&&((k==='booking'&&v==='1')||(k==='target'&&['store','cast','general'].includes(v))))continue;

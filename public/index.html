@@ -800,7 +800,7 @@ function setLang(l){
   const previous = LANG;
   LANG = l;
   try { localStorage.setItem('tng_lang', l); } catch(e){}
-  if(previous==='ko'||l==='ko'){
+  if(previous==='ko'||l==='ko'||STORE_LIST_ENTRY){
     try{
       const url=new URL(location.href);
       if(l==='ko')url.searchParams.set('lang','ko');else url.searchParams.set('lang',l);
@@ -899,6 +899,12 @@ function carGo(id, i){ const el = document.getElementById(id); if (!el) return; 
 function carMove(id, d){ const el = document.getElementById(id); if (!el) return; carGo(id, carState(id).i + d); }
 
 /* ---- navigation with history ---- */
+// Dedicated, allowlisted entry for external links to the existing store list.
+const STORE_LIST_ENTRY = (() => {
+  const q = new URLSearchParams(location.search);
+  return q.getAll('page').length === 1 && q.get('page') === 'stores'
+    && !['store','cast','event','blog'].some(k => q.has(k));
+})();
 let HIST = [{ name: 'home' }];
 let PAGE = HIST[0];
 function go(name, arg){
@@ -906,10 +912,14 @@ function go(name, arg){
   PAGE = { name, arg }; HIST.push(PAGE);
   try {
     const url = new URL(location.href);
-    if (LANG==='ko') {
+    if (LANG==='ko'||STORE_LIST_ENTRY) {
+      if (STORE_LIST_ENTRY) {
+        url.searchParams.delete('page');
+        if (name==='stores') url.searchParams.set('page','stores');
+      }
       for(const k of ['store','cast','event','blog'])url.searchParams.delete(k);
       if(['store','cast','event','blog'].includes(name)&&arg!=null)url.searchParams.set(name,arg);
-      url.searchParams.set('lang','ko');
+      url.searchParams.set('lang',LANG);
     } else if (name === 'home') { url.searchParams.delete('store'); url.searchParams.delete('cast'); }
     history.pushState({}, '', url);
   } catch(e){}
@@ -1843,6 +1853,7 @@ function setSiteName(){
   else if (qCast) PAGE = { name:'cast', arg: parseInt(qCast,10) };
   else if (qEvent) PAGE = { name:'event', arg: parseInt(qEvent,10) };
   else if (qBlog && /^[a-z0-9][a-z0-9-]{0,159}$/.test(qBlog)) PAGE = { name:'blog', arg:qBlog };
+  else if (STORE_LIST_ENTRY) PAGE = { name:'stores' };
   HIST[0] = PAGE;
   SETTINGS = await API('/api/settings');
   KO_PUBLIC = SETTINGS.ko_public === true;
