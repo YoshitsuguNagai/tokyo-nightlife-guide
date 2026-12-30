@@ -28,3 +28,10 @@
  .tng-contact header:has([data-contact-lang="ko"]:not([hidden])) .contact-back{font-size:11px;min-height:40px;padding:5px 7px}
  .tng-contact header:has([data-contact-lang="ko"]:not([hidden])) .contact-header-actions{flex-wrap:wrap}
 }
+
+/* Japanese contact only: retain the existing black/gold channel card. */
+.tng-contact .channel-line-ja p{margin:0}
+.tng-contact .channel-line-ja .line-ja-action{display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 14px;margin:7px 0;border-radius:8px;background:#06C755;color:#101810;font-weight:750;text-align:center;text-decoration:none}
+.tng-contact .channel-line-ja .line-ja-id{font-weight:600;margin-top:5px}
+.tng-contact .channel-line-ja img{width:min(192px,100%);height:auto;aspect-ratio:1/1;object-fit:contain;background:#fff}
+.tng-contact .channel-line-ja .line-ja-note{margin:4px 0 0;line-height:1.6}

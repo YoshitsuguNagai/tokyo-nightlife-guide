@@ -46,6 +46,10 @@ function configured(raw) {
   email:typeof c.email==='string' && /^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(c.email) ? c.email : '',
   whatsapp:safeLink(c.whatsapp,['wa.me','api.whatsapp.com']),
   line:safeLink(c.line,['lin.ee','line.me']),
+  // Japanese contact only; never expose this channel in other locales.
+  lineJaUrl:safeLink(c.lineJaUrl,['lin.ee','line.me']),
+  lineJaId:typeof c.lineJaId==='string' && /^@[a-z0-9._-]{3,30}$/i.test(c.lineJaId) ? c.lineJaId : '',
+  lineJaQr:typeof c.lineJaQr==='string' && /^\/assets\/contact\/line-[a-z0-9-]+\.png$/.test(c.lineJaQr) ? c.lineJaQr : '',
   // No Kakao destination is synthesized. Requires an administrator-verified config.
   kakao:c.kakaoVerified===true?safeLink(c.kakao,['pf.kakao.com','open.kakao.com','talk.kakao.com','kakao.com']):'',
   wechatId:typeof c.wechatId==='string' && /^[a-z0-9_-]{6,20}$/i.test(c.wechatId) ? c.wechatId : '',
@@ -100,14 +104,24 @@ async function init(){
   if(lang==='ko')link(w.kakao,c.kakao);
   link(w.mail,c.email?'mailto:'+c.email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body):'');
   link(w.wa,c.whatsapp);
-  if(c.wechatId||c.wechatQr){
+  if(lang==='ja'&&c.lineJaUrl&&c.lineJaId&&c.lineJaQr){
+   const box=document.createElement('div');box.className='channel channel-line-ja';
+   const heading=document.createElement('strong');heading.textContent='LINEで相談する';
+   const desc=document.createElement('p');desc.textContent='お店選びやVIP個室、接待・記念日などのご相談は、TNG公式LINEからお気軽にお問い合わせください。';
+   const btn=document.createElement('a');btn.className='line-ja-action';btn.href=c.lineJaUrl;btn.rel='noreferrer noopener';btn.textContent='LINEで相談する';
+   const id=document.createElement('p');id.className='line-ja-id';id.textContent='LINE ID: '+c.lineJaId;
+   const qr=document.createElement('img');qr.src=c.lineJaQr;qr.alt='TNG TOKYO LINE公式アカウントの友だち追加QRコード';qr.width=192;qr.height=192;
+   const note=document.createElement('p');note.className='small line-ja-note';note.textContent='QRコードを読み取るか、上のボタンからTNG TOKYOを友だち追加してください。';
+   box.append(heading,desc,btn,id,qr,note);list.append(box);
+  }
+  if(lang!=='ja'&&(c.wechatId||c.wechatQr)){
    const box=document.createElement('div');box.className='channel';
    box.append(Object.assign(document.createElement('strong'),{textContent:w.wechat}));
    if(c.wechatId)box.append('WeChat ID: '+c.wechatId);
    if(c.wechatQr)box.append(Object.assign(document.createElement('img'),{src:c.wechatQr,alt:w.qr,width:160,height:160}));
    list.append(box);
   }
-  link(w.line,c.line);
+  if(lang!=='ja')link(w.line,c.line);
   if(lang!=='ko')link(w.kakao||'KakaoTalk',c.kakao);
   document.getElementById('contactStatus').hidden=true;
  }
